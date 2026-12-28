@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ptn": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--frozen", "python", "../../10-mcp/python/may_chu_ptn.py", "--stdio"]
+    }
+  }
+}

@@ -31,5 +31,7 @@ modules:
     video: ""
   10-mcp:
     video: ""
+  11-claude-code:
+    video: ""
   12-agent-skills:
     video: ""
