@@ -1,8 +1,10 @@
 import json
+import warnings
 
 import anthropic
+import pydantic
 import pytest
-from claude_vi import ClaudeVi, ModelRuleError, Settings, check_request, estimate_cost_usd, text_of
+from claude_vi import ClaudeVi, ModelRuleError, SchemaWarning, Settings, check_request, estimate_cost_usd, text_of
 from claude_vi.mock import MockAnthropic, request_key
 
 
@@ -188,6 +190,87 @@ def test_schema_errors_like_structured_outputs():
     assert "'minimum'" in errs and "minItems" in errs
 
 
+def _format(schema):
+    return {"messages": [{"role": "user", "content": "x"}],
+            "output_config": {"format": {"type": "json_schema", "schema": schema}}}
+
+
+def _obj(sub, **extra):
+    return {"type": "object", "properties": {"p": sub}, "required": ["p"], "additionalProperties": False, **extra}
+
+
+@pytest.mark.parametrize("sub,key", [
+    ({"type": "integer", "minimum": 0}, "minimum"), ({"type": "integer", "maximum": 9}, "maximum"),
+    ({"type": "number", "exclusiveMinimum": 0}, "exclusiveMinimum"),
+    ({"type": "number", "exclusiveMaximum": 1}, "exclusiveMaximum"),
+    ({"type": "number", "multipleOf": 0.5}, "multipleOf"),
+    ({"type": "array", "items": {"type": "string"}, "maxItems": 3}, "maxItems"),
+    ({"type": "array", "items": {"type": "string"}, "uniqueItems": True}, "uniqueItems"),
+    ({"oneOf": [{"type": "string"}, {"type": "null"}]}, "oneOf"), ({"not": {"type": "null"}}, "not"),
+])
+def test_unsupported_schema_keywords_are_blocked(sub, key):
+    for model in ("claude-haiku-5-5", "claude-opus-5-6"):
+        with pytest.raises(ModelRuleError, match=f"không hỗ trợ '{key}'"):
+            check_request({"model": model, **_format(_obj(sub))})
+
+
+@pytest.mark.parametrize("model", ["claude-haiku-5-5", "claude-sonnet-5-6"])
+@pytest.mark.parametrize("key", ["minLength", "maxLength"])
+def test_string_length_is_accepted_but_warned(model, key):
+    """API nhận minLength/maxLength mà không ép: không được báo 400, và không được im lặng."""
+    schema = _obj({"type": "array", "items": {"type": "string", key: 5}})
+    with pytest.warns(SchemaWarning, match=rf"schema\.p\[\]: '{key}'"):
+        check_request({"model": model, **_format(schema)})
+    tool = {**TOOL, "input_schema": schema}
+    with pytest.warns(SchemaWarning, match=key):
+        check_request({"model": model, "messages": [], "tools": [tool]})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        check_request({"model": model, "messages": [], "tools": [{**tool, "strict": False}]})    # không strict: bỏ qua
+        check_request({"model": model, **_format(_obj({"type": "string"}, title="minLength"))})  # không phải từ khoá
+
+
+def test_recursive_defs_are_blocked():
+    con = {"type": "array", "items": {"$ref": "#/$defs/nut"}}
+    nut = _obj(con)
+    qua_lai = {"$defs": {"nut": _obj({"$ref": "#/$defs/b"}), "b": nut}}                          # nut -> b -> nut
+    qua_goc = {"$defs": {"nut": _obj({"$ref": "#"})}}                                            # nut -> gốc -> nut
+    for defs in ({"$defs": {"nut": nut}}, qua_lai, qua_goc):
+        with pytest.raises(ModelRuleError, match="'nut' trong .*đệ quy"):
+            check_request({"model": "claude-haiku-5-5", **_format(_obj({"$ref": "#/$defs/nut"}, **defs))})
+    dung_hai_cho = {"$defs": {"nut": _obj({"type": "string"}), "b": _obj({"$ref": "#/$defs/nut"})}}
+    check_request({"model": "claude-haiku-5-5", **_format(_obj({"$ref": "#/$defs/b"}, **dung_hai_cho))})
+
+
+def test_root_ref_is_accepted_but_warned(mock_client):
+    """"$ref": "#" ngoài $defs: API nhận, nhưng giá trị ở đó rỗng hoặc sai."""
+    c, _ = mock_client
+    with pytest.warns(SchemaWarning, match="đệ quy"):
+        msg = c.create(**_format(_obj({"$ref": "#"})))
+    assert json.loads(text_of(msg)) == {"p": {}}
+
+
+def test_transform_schema_of_the_pinned_sdk():
+    """Module 05 nói SDK bỏ các ràng buộc này và chép vào description. SDK không gỡ được đệ quy."""
+    from claude_vi.rules import schema_errors, unenforced_parts
+
+    class M(pydantic.BaseModel):
+        a: str = pydantic.Field(min_length=2, max_length=5)
+        b: float = pydantic.Field(ge=0, le=1, multiple_of=0.5)
+        c: list[str] = pydantic.Field(min_length=1, max_length=3)
+        d: list[str] = pydantic.Field(min_length=2)
+        e: str = pydantic.Field(pattern="^x$")
+
+    s = anthropic.transform_schema(M)
+    mo_ta = {k: v.pop("description") for k, v in s["properties"].items()}
+    assert mo_ta == {"a": "{maxLength: 5, minLength: 2}", "b": "{maximum: 1, minimum: 0, multipleOf: 0.5}",
+                     "c": "{maxItems: 3}", "d": "{minItems: 2}", "e": "{pattern: ^x$}"}
+    assert s["properties"]["a"] == {"type": "string", "title": "A"} and s["properties"]["c"]["minItems"] == 1
+    assert schema_errors(s) == unenforced_parts(s) == []
+    de_quy = {"$defs": {"N": _obj({"$ref": "#/$defs/N"})}, "$ref": "#/$defs/N"}
+    assert "đệ quy" in " ".join(schema_errors(anthropic.transform_schema(de_quy)))
+
+
 def test_mock_effort_changes_thinking_tokens(mock_client):
     c, _ = mock_client
     tokens = {e: c.ask("x", output_config={"effort": e}).usage.output_tokens_details.thinking_tokens
@@ -216,7 +299,7 @@ def test_mock_structured_output_matches_schema(mock_client):
     }
     msg = c.ask("x", output_config={"format": {"type": "json_schema", "schema": schema}})
     data = json.loads(text_of(msg))
-    assert list(data) == ["nhan", "diem", "ngay", "the", "ghi_chu"]      # required trước
+    assert list(data) == ["ghi_chu", "nhan", "diem", "ngay", "the"]      # theo thứ tự properties
     assert data["nhan"] == "tot" and data["diem"] == 0 and data["ngay"] == "2026-01-01"
     assert data["the"] == [{"ten": "[MOCK]"}]
 
