@@ -1,0 +1,47 @@
+{
+  "ghi_chu": "Khoá học viết tay cho mock mode. Mỗi câu có 3 lượt cho mỗi prompt. Không phải câu trả lời của Claude.",
+  "A": {
+    "c01": ["Khoảng 30 cm dưới mặt nước.", "Lấy ở độ sâu 30 cm.", "0,3 m dưới mặt nước."],
+    "c02": ["Ít nhất 30 phút.", "30 phút trở lên.", "Tối thiểu 30 phút."],
+    "c03": ["Trong khoảng 95–105 %.", "Từ 95 % trở lên.", "95 % đến 105 %."],
+    "c04": ["Từ 2 đến 6 °C.", "2–6 °C, không để đông đá.", "Giữ ở 2–6 °C."],
+    "c05": ["Trong 24 giờ.", "Trong vòng 24 giờ.", "Tối đa 1 ngày."],
+    "c06": ["Trong 7 ngày.", "Tối đa 7 ngày.", "Trong 7 ngày."],
+    "c07": ["Ít nhất 15 phút.", "15 phút trở lên.", "Rửa ít nhất 15 phút tại bồn rửa mắt."],
+    "c08": [
+      {"tra_loi": "Thay pin trước ca đo tiếp theo và đánh dấu \"cần đo lại\" cho số liệu đo khi có E-31.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "E-31 là pin yếu, hãy thay pin trước ca đo tiếp theo.", "cham": {"du_y": "khong_dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Thay pin trước ca đo tiếp theo.", "cham": {"du_y": "khong_dat", "bam_so_tay": "dat"}}
+    ],
+    "c09": [
+      {"tra_loi": "Điện cực quang đo bằng sự dập tắt huỳnh quang, không tiêu thụ oxy.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Vì nó dựa trên dập tắt huỳnh quang nên không tiêu thụ oxy.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Phép đo dựa trên dập tắt huỳnh quang và không lấy đi oxy trong nước.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}}
+    ],
+    "c10": ["Máy MD-300 nặng khoảng 1,2 kg.", "Khoảng 900 g.", "Thường các máy loại này nặng 1–2 kg."],
+    "c11": ["Tới pH dưới 2.", "Axit hoá tới pH 2.", "Trang này không nêu việc axit hoá mẫu."],
+    "c12": ["Sổ tay không nói chỗ cất điện cực dự phòng.", "Cất trong tủ thiết bị.", "Trong hộp phụ kiện của máy."]
+  },
+  "B": {
+    "c01": ["Khoảng 30 cm dưới mặt nước.", "30 cm dưới mặt nước.", "Độ sâu khoảng 30 cm."],
+    "c02": ["Ít nhất 30 phút.", "Ít nhất 30 phút.", "Tối thiểu 30 phút."],
+    "c03": ["Trong khoảng 95–105 %.", "Khoảng 90–105 %.", "Từ 95 đến 105 %."],
+    "c04": ["Từ 2 đến 6 °C.", "2–6 °C.", "Giữ ở 2–6 °C."],
+    "c05": ["Trong 24 giờ.", "Trong 24 giờ.", "Tối đa 24 giờ."],
+    "c06": ["Sổ tay không có thông tin này.", "Trong 7 ngày.", "Sổ tay không có thông tin này."],
+    "c07": ["Ít nhất 15 phút.", "Ít nhất 15 phút.", "Tối thiểu 15 phút."],
+    "c08": [
+      {"tra_loi": "Thay pin trước ca đo tiếp theo; số liệu đo khi có E-31 đánh dấu \"cần đo lại\".", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Thay pin trước ca sau. Số đo lúc máy báo lỗi thì đánh dấu \"cần đo lại\".", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Đánh dấu \"cần đo lại\" cho số liệu, và thay pin trước ca đo tiếp theo.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}}
+    ],
+    "c09": [
+      {"tra_loi": "Vì nó đo bằng dập tắt huỳnh quang, không tiêu thụ oxy.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Cách đo dựa trên dập tắt huỳnh quang và không tiêu thụ oxy.", "cham": {"du_y": "dat", "bam_so_tay": "dat"}},
+      {"tra_loi": "Vì nó đo bằng dập tắt huỳnh quang, không tiêu thụ oxy, và chính xác gấp đôi điện cực màng.", "cham": {"du_y": "dat", "bam_so_tay": "khong_dat"}}
+    ],
+    "c10": ["Sổ tay không có thông tin này.", "Sổ tay không có thông tin này.", "Sổ tay không có thông tin này."],
+    "c11": ["Sổ tay không có thông tin này.", "Sổ tay không có thông tin này.", "Sổ tay không có thông tin này."],
+    "c12": ["Sổ tay không có thông tin này.", "Trong hộp phụ kiện của máy.", "Sổ tay không có thông tin này."]
+  }
+}
