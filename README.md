@@ -24,7 +24,7 @@ Có key rồi? Sao chép `.env.example` thành `.env`, điền `ANTHROPIC_API_KE
 
 ## Lộ trình
 
-Ký hiệu: ✅ xong · 🚧 đang làm · 📋 đã lên kế hoạch · 🤝 mở cho cộng đồng đóng góp.
+Ký hiệu: ✅ xong.
 
 | Cấp | Module | Trạng thái |
 |---|---|---|
@@ -42,10 +42,10 @@ Ký hiệu: ✅ xong · 🚧 đang làm · 📋 đã lên kế hoạch · 🤝 m
 | Nâng cao | [11 Claude Code](modules/11-claude-code/README.md) | ✅ |
 | Nâng cao | [12 Agent Skills](modules/12-agent-skills/README.md) | ✅ |
 | Nâng cao | [13 Evals](modules/13-evals/README.md) | ✅ |
+| Nâng cao | [14 Production](modules/14-production/README.md) | ✅ |
 | Nâng cao | [15 Claude cho nghiên cứu](modules/15-nghien-cuu/README.md) | ✅ |
-| Mở cho cộng đồng | 14 Production | 🤝 [nhận việc](#đóng-góp) |
 
-Thứ tự học gợi ý: 00 → 01 → 02 → 03 → 05 → 07 → 04 → 06 → 08 → 09 → 10 → 11 → 12 → 13 → 15. Lý do: module 04 nên học sau 05, module 06 cần module 07, module 08 cần 03 và 07, module 09 cần 08, module 10 cần 09, module 11 cần 10, module 12 nên học sau 11, module 13 học được ngay sau 08, module 15 cần 04, 05 và 08 (mục "Cần" ở đầu README mỗi module).
+Thứ tự học gợi ý: 00 → 01 → 02 → 03 → 05 → 07 → 04 → 06 → 08 → 09 → 10 → 11 → 12 → 13 → 14 → 15. Lý do: module 04 nên học sau 05, module 06 cần module 07, module 08 cần 03 và 07, module 09 cần 08, module 10 cần 09, module 11 cần 10, module 12 nên học sau 11, module 13 học được ngay sau 08, module 14 cần 06 và 08, module 15 cần 04, 05 và 08 (mục "Cần" ở đầu README mỗi module).
 
 Capstone đầu tiên: [**trích xuất dữ liệu thí nghiệm từ PDF ra JSON có schema, kèm trích dẫn trang gốc**](capstones/c2-trich-xuat-pdf) — citations + structured outputs + kiểm chứng bằng code.
 
@@ -64,7 +64,7 @@ Mặc định `claude-haiku-5-5`, `MAX_TOKENS=1024`. Mỗi README module ghi chi
 Repo mở cho mọi người. Bạn không cần API key: mọi thứ chạy ở mock mode.
 
 - Đọc [CONTRIBUTING.md](CONTRIBUTING.md): quy trình fork hoặc nhánh, tên PR, 4 lệnh chạy trên máy, ai review và merge, giấy phép của phần đóng góp.
-- Chọn việc đầu tiên trong các issue [`good first issue`](https://github.com/nghiep-pham-ecosys/claude-for-everyone-vi/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Mỗi module 12-15 bắt đầu bằng một đề cương.
+- Chọn việc đầu tiên trong các issue [`good first issue`](https://github.com/nghiep-pham-ecosys/claude-for-everyone-vi/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Việc đang cần người nhất: bản tiếng Anh của module 11–15.
 - Hỏi đáp, góp ý, khoe bài làm: [Discussions](https://github.com/nghiep-pham-ecosys/claude-for-everyone-vi/discussions).
 - Thay đổi theo từng phiên bản: [CHANGELOG.md](CHANGELOG.md).
 

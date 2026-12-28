@@ -9,6 +9,7 @@ Mọi thay đổi đáng kể của repo ghi ở đây. Định dạng theo [Kee
 - Module 12 Agent Skills: 5 bài, skill mẫu `phieu-lay-mau`, bộ kiểm `SKILL.md`, script rà skill lạ, 3 bài tập và quiz.
 - Module 11 (Claude Code): 5 bài, 3 bài tập, quiz 10 câu và dự án mẫu `du_an_mau/` có `CLAUDE.md`, luật quyền, hook, `.mcp.json`. Không script nào gọi Claude.
 - Module 13 · Evals: bộ 12 câu thử, chấm bằng code và bằng Claude, kiểm người chấm, so sánh hai prompt, chi phí một lần chạy.
+- Module 14 (Production): 6 bài, 4 bài tập, quiz 10 câu. Phân loại lỗi, retry của SDK trên máy chủ giả, sổ ngân sách theo ngày, log không chứa nội dung, khoá API, nội dung không đáng tin.
 - Module 15 · Claude cho nghiên cứu: bảng bằng chứng có trích dẫn, tra kho riêng, tìm web, kiểm nguồn bằng code, trợ lý có trần lượt và trần chi phí.
 - `claude-opus-5-6` và `claude-sonnet-5-6` (ra mắt 21/12/2026) trong `config/models.yaml`, kèm giới hạn schema strict riêng: 256 tool strict, từ khoá ngoài JSON Schema trả 400.
 - `check_models.py` báo lỗi khi `default_model` không active.

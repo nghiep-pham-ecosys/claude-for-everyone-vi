@@ -8,7 +8,7 @@ Có câu hỏi hoặc ý tưởng chưa thành issue? Hỏi ở [Discussions](ht
 
 - **Sửa lỗi** trong bài đọc, script, bài tập, quiz: chính tả, giải thích sai, link hỏng, dữ kiện đã cũ.
 - **Báo lỗi** bằng form "Báo lỗi" ở tab Issues.
-- **Module 12–15** (Agent Skills, Evals, Production, Research) mở cho cộng đồng. Bước đầu của mỗi module là một đề cương, có sẵn trong các issue [`good first issue`](https://github.com/nghiep-pham-ecosys/claude-for-everyone-vi/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+- **Bản tiếng Anh của module 11–15** đang mở cho cộng đồng, mỗi module một PR. Xem các issue [`good first issue`](https://github.com/nghiep-pham-ecosys/claude-for-everyone-vi/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 Việc lớn (module mới, đổi wrapper `claude_vi`, đổi cấu trúc repo): mở issue hoặc thảo luận trước khi viết code. Đề cương được duyệt rồi mới viết module, giống [đề cương module 08](docs/de-cuong-module-08.md).
 

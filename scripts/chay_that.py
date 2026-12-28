@@ -14,9 +14,10 @@ MTok trong config/models.yaml, MAX_TOKENS=1024. Mỗi con số là trường h�
 ghi ở references.md của module, hoặc README của capstone:
 
     01 $0,003 + 02 $0,004 + 03 $0,007 + 04 $0,005 + 05 $0,005 + 06 $0,001
-    + 07 $0,004 + 08 $0,041 + 13 $0,07 + capstone c2 $0,002 = khoảng $0,142 cho cả repo (dưới $0,15)
+    + 07 $0,004 + 08 $0,041 + 09 $0,02 + 10 $0,01 + 12 $0,01 + 13 $0,07 + 14 $0,03 + 15 $0,01
+    + capstone c2 $0,002 = khoảng $0,222 cho cả repo (dưới $0,25)
 
-Module 00 không gọi API. --gia-dinh thêm 2 lời gọi max_tokens 128, không đáng kể. Đây là ước tính,
+Module 00 và 11 không gọi API. --gia-dinh thêm 2 lời gọi max_tokens 128, không đáng kể. Đây là ước tính,
 chưa đo bằng API thật. Thêm module mới thì cộng lại con số này.
 """
 from __future__ import annotations
