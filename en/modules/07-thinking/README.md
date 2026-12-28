@@ -69,7 +69,7 @@ Three things to know about `"summarized"`:
 
 1. **It is a summary, not the original thinking.** Another model writes the summary. No setting returns the original chain of thought.
 2. **The price does not change.** You pay for all of the original thinking tokens, not for the tokens of the summary. The token count you see does not match `output_tokens`.
-3. **To see the reasoning, read the thinking block.** Do not ask for "explain your thinking step by step" in the answer. On Fable 5.x, Opus 5.5 and Sonnet 5.5, a request like that may be refused with `stop_details.category: "reasoning_extraction"`.
+3. **To see the reasoning, read the thinking block.** Do not ask for "explain your thinking step by step" in the answer. On Fable 5.x, Opus 5.5/5.6 and Sonnet 5.5/5.6, a request like that may be refused with `stop_details.category: "reasoning_extraction"`.
 
 `"omitted"` is not cheaper. Its benefit is speed: when you stream, the server skips the thinking text, so the text of the answer arrives sooner.
 
@@ -79,13 +79,14 @@ Sometimes part of the thinking is hidden for safety reasons. The API returns a `
 
 ## 3. Reducing or turning off thinking
 
-There is no common switch to turn it off. Each model has its own rules (Thinking docs, checked 2026-11-09):
+There is no common switch to turn it off. Each model has its own rules (Thinking docs, checked 2026-12-28):
 
 | Model | `"disabled"` | `"between_tools"` | How to reduce thinking |
 |---|---|---|---|
 | Haiku 5.5 | Allowed, at effort `high` or lower | 400 | `disabled`, or a low effort |
 | Sonnet 5.5 | 400 | Allowed, at effort `high` or lower | `between_tools` turns off the thinking at the start of the turn |
-| Opus 5.5 | 400 | 400 | Only effort |
+| Sonnet 5.6 | 400 | 400 | Only effort |
+| Opus 5.5, Opus 5.6 | 400 | 400 | Only effort |
 | Fable 5.1, Fable 5.2 | 400 | 400 | Only effort |
 
 On every 5.x model, `thinking: {"type": "enabled", "budget_tokens": N}` (the old extended thinking) returns 400.
@@ -111,7 +112,7 @@ Two knobs, two different jobs:
 | Effect | Every output token: thinking, length of the text, number of tool calls | Total thinking + text of this turn |
 | When to use it | You want a whole set of requests to be cheaper or faster | You want to be sure you do not go over a spending level |
 
-Defaults: `medium` on Haiku 5.5 and Opus 5.5; `high` on Sonnet 5.5, Fable 5.1 and Fable 5.2. Setting effort to the default gives exactly the same result as not setting it.
+Defaults: `medium` on Haiku 5.5, Opus 5.5, Opus 5.6 and Sonnet 5.6; `high` on Sonnet 5.5, Fable 5.1 and Fable 5.2. Setting effort to the default gives exactly the same result as not setting it.
 
 The order to debug high cost or a cut-off answer:
 
@@ -135,13 +136,15 @@ Rules from the docs:
 - **Allowed:** outside tool use, drop the thinking of older turns.
 - **Do not change the thinking settings within a turn** (between `tool_use` and `tool_result`). The API does not return an error; it quietly turns off thinking for that request. Changing them between turns is fine.
 
-With adaptive thinking (every 5.x model in this repo), Claude can think **between** tool calls (interleaved thinking) with no beta header, so thinking blocks can show up in many places in one turn. Fable 5.x, Opus 5.5 and Sonnet 5.5 can also write a short progress note before each tool call, as a separate thinking block.
+With adaptive thinking (every 5.x model in this repo), Claude can think **between** tool calls (interleaved thinking) with no beta header, so thinking blocks can show up in many places in one turn. Fable 5.x, Opus 5.5/5.6 and Sonnet 5.5/5.6 can also write a short progress note before each tool call, as a separate thinking block.
 
-On Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.x, the thinking blocks of earlier turns are **kept** in the context. They count as input tokens, like the rest of the history. A long conversation builds up thinking; count tokens (module 06) to get it right.
+On Haiku 5.5, Sonnet 5.5/5.6, Opus 5.5/5.6 and Fable 5.x, the thinking blocks of earlier turns are **kept** in the context. They count as input tokens, like the rest of the history. A long conversation builds up thinking; count tokens (module 06) to get it right.
 
 ## 6. Streaming thinking
 
 A thinking block streams as `thinking_delta` events, then exactly one `signature_delta` right before `content_block_stop`. Only then does the text come. With `"omitted"`, each thinking block has just one empty `thinking_delta`, then the signature.
+
+On Opus 5.6 and Sonnet 5.6, the summary (`"summarized"`) arrives only **after** that block has finished thinking; it does not stream while Claude thinks. Your interface needs another sign of progress.
 
 Do not join the deltas yourself to rebuild the block. Use `s.get_final_message()`: it puts the thinking and the signature together the right way, and you can send the result back right away. See [`04_stream_thinking.py`](python/04_stream_thinking.py).
 
@@ -149,7 +152,7 @@ Do not join the deltas yourself to rebuild the block. Use `s.get_final_message()
 
 This is the change most likely to break old code.
 
-On Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1 and Fable 5.2, a thinking block is valid only when **everything sent before it stays the same** in later requests. The API calls this the *prefix check*. Three things are checked:
+On Haiku 5.5, Sonnet 5.5/5.6, Opus 5.5/5.6 and Fable 5.1/5.2, a thinking block is valid only when **everything sent before it stays the same** in later requests. The API calls this the *prefix check*. Three things are checked:
 
 - the `system` parameter;
 - the `tools` list;
@@ -157,7 +160,7 @@ On Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1 and Fable 5.2, a thinking block is
 
 `effort`, `max_tokens`, `output_config` and `tool_choice` are not part of what is checked. Older thinking blocks are not either: dropping the oldest blocks (from the start of the history) is allowed, but dropping a block in the middle breaks the blocks after it.
 
-When the check fails: accounts created on or after 2026-08-31 get a 400 error (`Invalid signature in thinking block. The block is bound to a different conversation...`) on every model listed above. Older accounts get a 400 only on Fable 5.2 (and Mythos 5.1/5.2); on the other models the mismatched block still reaches the model with no error. So **code that runs without errors on your key does not prove the code is right**: people who use your code with a new account will get a 400. This repo's mock always behaves like a new account.
+When the check fails: accounts created on or after 2026-08-31 get a 400 error (`Invalid signature in thinking block. The block is bound to a different conversation...`) on every model listed above. Older accounts get a 400 only on Fable 5.2, Opus 5.6 and Sonnet 5.6 (and Mythos 5.1/5.2); on the other models the mismatched block still reaches the model with no error. So **code that runs without errors on your key does not prove the code is right**: people who use your code with a new account will get a 400. This repo's mock always behaves like a new account.
 
 What breaks the prefix, and what to do instead:
 
@@ -198,7 +201,7 @@ Do not put outside data (tool results, documents, web content) in a `system` mes
 - **Filtering on `type == "thinking"` when you send blocks back** → `redacted_thinking` gets dropped, and the tool loop fails with 400.
 - **Editing the text of a summarized thinking block** before you send it back → 400.
 - **Changing the thinking settings between `tool_use` and `tool_result`** → thinking is quietly turned off.
-- **Adding the date and time to `system` every turn** → prefix check 400 on new accounts.
+- **Adding the date and time to `system` every turn** → prefix check 400 on new accounts; on Fable 5.2, Opus 5.6 and Sonnet 5.6, on every account.
 - **Believing the code is right because your key gives no error.** Older accounts get looser rules.
 
 ## What changed with 5.x models
@@ -207,11 +210,11 @@ Do not put outside data (tool results, documents, web content) in a `system` mes
 |---|---|
 | Thinking off by default, turned on with `{"type": "enabled", "budget_tokens": N}` | Adaptive thinking on by default; `budget_tokens` returns 400; you control it with `effort` |
 | Thinking came back as a summary (`display` defaulted to `"summarized"`) | Default `"omitted"`: the block is there, but the `thinking` field is empty |
-| Turned off with `{"type": "disabled"}` on every model | Only Haiku 5.5 (effort ≤ `high`); Sonnet 5.5 uses `between_tools`; Opus 5.5 and Fable 5.x cannot turn it off |
+| Turned off with `{"type": "disabled"}` on every model | Only Haiku 5.5 (effort ≤ `high`); Sonnet 5.5 uses `between_tools`; Opus 5.5/5.6, Sonnet 5.6 and Fable 5.x cannot turn it off |
 | Interleaved thinking needed a beta header | Automatic with adaptive thinking |
-| Thinking from old turns was dropped from the context | Haiku/Sonnet/Opus 5.5 and Fable 5.x keep it, and it counts as input tokens |
+| Thinking from old turns was dropped from the context | Haiku 5.5, Sonnet/Opus 5.5/5.6 and Fable 5.x keep it, and it counts as input tokens |
 | Changing `system` mid-conversation was normal | It breaks thinking blocks (prefix check); use a `system` message mid-conversation |
-| Thinking worked in any account | Blocks from Sonnet 5.5, Haiku 5.5 and Fable 5.2 only work in the account that created them |
+| Thinking worked in any account | Blocks from Sonnet 5.5/5.6, Haiku 5.5, Opus 5.6 and Fable 5.2 only work in the account that created them |
 
 ## Exercises
 

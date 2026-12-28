@@ -63,7 +63,7 @@ Một tool gồm `name`, `description`, `input_schema`; tuỳ chọn có `strict
 
 ### Strict tool use
 
-Thêm `"strict": true` để API **đảm bảo** `input` luôn khớp schema (đúng kiểu, đủ trường bắt buộc, `name` luôn hợp lệ). Schema strict tuân theo cùng giới hạn với structured outputs (module 02): `additionalProperties: false`, không có `minimum`/`maxLength`... Tối đa 20 tool strict trong một request.
+Thêm `"strict": true` để API **đảm bảo** `input` luôn khớp schema (đúng kiểu, đủ trường bắt buộc, `name` luôn hợp lệ). Schema strict tuân theo cùng giới hạn với structured outputs (module 02): `additionalProperties: false`, không có `minimum`/`maxLength`... Tối đa 20 tool strict trong một request (256 trên Opus 5.6 và Sonnet 5.6).
 
 ## 3. Vòng lặp tool
 
@@ -99,7 +99,7 @@ Trên model 5.x, lượt assistant có `tool_use` thường có block `thinking`
 | `{"type": "auto"}` | Claude tự quyết có gọi tool không (mặc định khi có `tools`) | ✅ |
 | `{"type": "auto", "disable_parallel_tool_use": true}` | Tối đa một tool mỗi lượt | ✅ |
 | `{"type": "none"}` | Không gọi tool | ✅ |
-| `any` / `tool` (ép gọi tool) | **400** trên Opus 5.5, Sonnet 5.5, Fable 5.1. Haiku 5.5 nhận, nhưng khi đó bỏ qua thinking | ❌ không dùng |
+| `any` / `tool` (ép gọi tool) | **400** trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Haiku 5.5 nhận, nhưng khi đó bỏ qua thinking | ❌ không dùng |
 
 Muốn Claude dùng tool nhiều hơn thì nói trong prompt: *"Dùng tool để kiểm tra trước khi trả lời."* Muốn đầu vào tool luôn đúng schema thì dùng `strict: true`. Muốn **câu trả lời** có định dạng cố định thì dùng structured outputs.
 
@@ -109,7 +109,7 @@ Muốn Claude dùng tool nhiều hơn thì nói trong prompt: *"Dùng tool để
 - Claude gọi tên tool không tồn tại → trả `is_error` kèm danh sách tool hiện có.
 - **Kết quả tool là dữ liệu không đáng tin** (trang web, email, file người dùng tải lên): nó có thể chứa chỉ dẫn độc hại (indirect prompt injection — chèn lệnh gián tiếp). Giữ nội dung đó **trong `tool_result`**; đừng chép vào `system` hay vào block text của user.
 
-Chi phí: định nghĩa tool, block `tool_use` và `tool_result` đều tính token. Ngoài ra, khi có `tools`, API tự thêm một system prompt cho tool: 286 token với `auto`/`none` trên Haiku 5.5, Sonnet 5.5 và Opus 5.5.
+Chi phí: định nghĩa tool, block `tool_use` và `tool_result` đều tính token. Ngoài ra, khi có `tools`, API tự thêm một system prompt cho tool: 286 token với `auto`/`none` trên Haiku 5.5, Sonnet 5.5 và Opus 5.5; 285 token trên Sonnet 5.6 và Opus 5.6.
 
 ## Bẫy thường gặp
 
@@ -128,11 +128,11 @@ Chi phí: định nghĩa tool, block `tool_use` và `tool_result` đều tính t
 
 | Trước đây | Bây giờ |
 |---|---|
-| `tool_choice={"type": "any"}` để ép gọi tool | 400 trên Opus 5.5, Sonnet 5.5, Fable 5.1. Dùng `auto` + `strict: true` + chỉ dẫn trong prompt |
+| `tool_choice={"type": "any"}` để ép gọi tool | 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Dùng `auto` + `strict: true` + chỉ dẫn trong prompt |
 | Tự validate rồi retry khi input tool sai kiểu | `strict: true` đảm bảo input đúng schema |
 | Lượt assistant chỉ có text + tool_use | Thường có block `thinking` đứng trước; phải gửi lại nguyên vẹn |
 | Sửa lịch sử thoải mái giữa các lượt | Block thinking gắn với phần trước nó; giữ lịch sử append-only |
-| Tool system prompt khoảng 500 token (Sonnet/Haiku 4.5) | 286 token trên Haiku 5.5, Sonnet 5.5, Opus 5.5 |
+| Tool system prompt khoảng 500 token (Sonnet/Haiku 4.5) | 286 token trên Haiku 5.5, Sonnet 5.5, Opus 5.5; 285 trên Sonnet 5.6, Opus 5.6 |
 
 ## Bài tập
 

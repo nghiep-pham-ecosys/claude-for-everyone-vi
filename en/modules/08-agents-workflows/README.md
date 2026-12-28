@@ -128,7 +128,7 @@ The cost cap here counts only output. Input is not known in advance, and it grow
 - never shorten old tool results mid-run; if you want them short, shorten them **before** you send them the first time;
 - never rebuild the `system` parameter each turn.
 
-Break any of the three, and the prefix check breaks the thinking blocks: a 400 error on accounts created from 2026-08-31.
+Break any of the three, and the prefix check breaks the thinking blocks: a 400 error on accounts created from 2026-08-31 (on Fable 5.2, Opus 5.6 and Sonnet 5.6: on every account).
 
 **A mid-run reminder with a `system` message.** On the last turn, the script appends `{"role": "system", "content": "This is the last turn allowed..."}` right after the user turn that holds the `tool_result`. It does not edit the `system` parameter. The Mid-conversation system messages docs say it clearly: in an agent loop, put the `system` message after the `user` turn that carries the `tool_result`; with Sonnet 5.5 and Haiku 5.5, keep the program's reminder in a separate `system` message, not mixed with the user's words. The mock does not read the reminder, so in mock mode the agent still calls a tool on the last turn.
 
@@ -169,7 +169,7 @@ Only what the repo has checked in modules 03 and 07, and in [references.md](refe
 
 | Before | Now |
 |---|---|
-| Force the agent to call a tool with `tool_choice` any/tool | 400 on Opus 5.5, Sonnet 5.5, Fable 5.x; use `auto`, `strict: true` and instructions in the prompt |
+| Force the agent to call a tool with `tool_choice` any/tool | 400 on Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2; use `auto`, `strict: true` and instructions in the prompt |
 | Thinking between tool calls needed a beta header | Adaptive thinking thinks between tool calls on its own, with no beta |
 | Thinking from earlier turns was dropped from the context | It is kept and counts as input; a long agent piles up thinking |
 | Edit `system` mid-run to change the instructions | It breaks the thinking blocks (prefix check); add a `system` message after the user turn |

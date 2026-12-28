@@ -1,7 +1,7 @@
 """Module 03: tool_choice: let Claude decide, or forbid tools.
 
 The repo uses only "auto" (the default) and "none". "any"/"tool" (force a tool call) return 400 on
-Opus 5.5, Sonnet 5.5, Fable 5.1. To make the tool input always match the schema, use strict tool use.
+Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. To make the tool input always match the schema, use strict tool use.
 
 Run:  CLAUDE_MOCK=1 uv run python en/modules/03-tool-use/python/03_tool_choice.py
 """

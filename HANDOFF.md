@@ -127,7 +127,7 @@ PR #7, #8, #9 đã merge vào `main` ngày 09/11/2026.
 
 ## Việc có hạn
 
-- **Sau 30/11/2026:** Sonnet 4.5 retire. Đổi `status: retired` cho model này trong `config/models.yaml`.
+- ✅ **Xong 28/12/2026** (issue #20): Sonnet 4.5 đã retire ngày 30/11/2026, `config/models.yaml` ghi `status: retired`. Từ nay model `deprecated` tới ngày `retire_on` thì `claude_vi` và `check_models.py` tự coi là retired.
 
 ## Khi cắm key (làm theo thứ tự, chờ Nghiệp nói rõ — luật 1)
 

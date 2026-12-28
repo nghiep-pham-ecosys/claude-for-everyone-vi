@@ -22,6 +22,17 @@
 2. **Thinking block gắn với tài khoản và lịch sử hội thoại** (Sonnet 5.5, Fable 5.1): gửi lại thinking block sau khi đổi `system`/`tools`/turn trước có thể lỗi 400. Ảnh hưởng tới bài "tool loop tự viết" ở module 03 và 08.
 3. **Refusal `bio` lại bị tính phí từ 24/9/2026.** Củng cố khuyến nghị: capstone hoá học không đụng tổng hợp chất.
 
+## Cập nhật 28/12/2026
+
+Bảng trên giữ nguyên kết quả ngày 21/10/2026. Những điểm đã đổi từ đó:
+
+| Dữ kiện | Hiện nay | Nguồn |
+|---|---|---|
+| Model cấm `tool_choice` any/tool | Thêm Fable 5.2, Opus 5.6, Sonnet 5.6. Haiku 5.5 nhận any/tool nhưng bỏ thinking | [Define tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use) |
+| Model không tắt được thinking | Thêm Fable 5.2, Opus 5.6, Sonnet 5.6. `between_tools` chỉ có trên Sonnet 5.5 | [Thinking configuration](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#thinking-types-by-model) |
+| Sonnet 4.5 | Retired 30/11/2026 | [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| Bản Python SDK mới nhất | 2.25.0. Repo vẫn ghim `>=1.17,<2`, bản đã cài là 1.17.0 | [PyPI](https://pypi.org/project/anthropic/) |
+
 ## Hệ quả cho repo
 
 - Nội dung chuyển thể từ `anthropics/courses` (nếu có) phải đặt ở thư mục riêng, gắn **CC BY-NC 4.0** và ghi công. Khuyến nghị vẫn là **không** chuyển thể — tự viết.

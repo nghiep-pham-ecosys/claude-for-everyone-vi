@@ -169,7 +169,7 @@ Script 04 luôn tìm trước rồi mới hỏi. [`05_rag_tool.py`](python/05_ra
 
 - Nếu `tool_result` có một `search_result` thì mọi block bên trong phải là `search_result`. Muốn kèm ghi chú thì đặt nó vào `content` của một `search_result`.
 - Không tìm thấy gì thì trả một block text "Không tìm thấy đoạn nào." thay vì ném lỗi, để Claude giải thích cho người dùng.
-- Giữ `tool_choice` là `auto`. Docs Search results có ví dụ ép gọi tool bằng `tool_choice`, nhưng `any`/`tool` trả 400 trên Opus 5.5, Sonnet 5.5 và Fable 5.x. Muốn chắc Claude tìm thì dùng script 04: tìm trước bằng code.
+- Giữ `tool_choice` là `auto`. Docs Search results có ví dụ ép gọi tool bằng `tool_choice`, nhưng `any`/`tool` trả 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6 và Fable 5.1/5.2. Muốn chắc Claude tìm thì dùng script 04: tìm trước bằng code.
 
 ## 7. Mở rộng: thêm embedding chạy local
 
@@ -205,7 +205,7 @@ Anthropic không có API embedding riêng. Docs Embeddings giới thiệu nhà c
 | Trước đây | Bây giờ |
 |---|---|
 | Dán đoạn vào prompt, xin model ghi "[nguồn 2]" | Block `search_result` + citations: API trả `source` và vị trí khối, `cited_text` không tốn output token |
-| Ép gọi tool tìm kiếm bằng `tool_choice` `any` | 400 trên Opus 5.5, Sonnet 5.5, Fable 5.x; tìm trước bằng code hoặc để `auto` |
+| Ép gọi tool tìm kiếm bằng `tool_choice` `any` | 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2; tìm trước bằng code hoặc để `auto` |
 | Prefill "Theo tài liệu," để ép Claude bám tài liệu | Prefill trả 400; nói rõ trong `system` |
 | Ngữ cảnh đoạn sinh bằng Claude 3 Haiku (bài blog 2024) | Haiku 5.5 với effort `low`; Claude 3 Haiku đã retired 20/4/2026 |
 

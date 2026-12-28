@@ -2,7 +2,8 @@
 
 A thinking block is valid only when everything sent BEFORE it stays the same: system, tools and earlier messages.
 Changing system midway (adding the date, switching a mode...) breaks the thinking blocks of later turns.
-On Haiku/Sonnet/Opus 5.5 and Fable 5.1/5.2, accounts created on or after 2026-08-31 get a 400 error.
+Accounts created on or after 2026-08-31 get a 400 error on Haiku 5.5, Sonnet/Opus 5.5/5.6 and Fable 5.1/5.2;
+older accounts also get it on Fable 5.2, Opus 5.6 and Sonnet 5.6.
 
 The right way: keep system fixed, and add a new instruction as a message with role "system" after the user turn.
 

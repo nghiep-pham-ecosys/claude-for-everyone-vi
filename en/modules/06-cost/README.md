@@ -124,7 +124,7 @@ client.create(system=system, messages=[{"role": "user", "content": question}])
 - The prefix goes in the order **tools → system → messages**. Change one place, and the cache for that place and everything after it is lost.
 - At most **4 breakpoints** per request. `claude_vi.rules` blocks more before sending.
 - `ttl` (time to live): `"5m"` (the default) or `"1h"`. Each cache hit refreshes the cache at no extra cost. If you use both, the `1h` breakpoint must come before the `5m` breakpoint.
-- A prompt shorter than the threshold is **not cached, and you get no error**. The threshold of the 5 active models is 512 tokens (`cache_min_tokens` in the config). Both cache fields in `usage` are then 0.
+- A prompt shorter than the threshold is **not cached, and you get no error**. The threshold of every active model is 512 tokens (`cache_min_tokens` in the config). Both cache fields in `usage` are then 0.
 - **Automatic caching:** one `cache_control` field at the top level of the request. The API puts the breakpoint on the last cacheable block of `messages` (if the last block is not valid, it falls back to the nearest one) and moves it along as the conversation grows. It takes one of the 4 breakpoint slots. If the last block changes every time (the current time, a blank filled in later), put your own breakpoint at the end of the part that does not change instead of using automatic caching.
 
 ### Reading `usage` with the cache
@@ -141,13 +141,13 @@ total input = cache_read_input_tokens + cache_creation_input_tokens + input_toke
 
 ### Prices
 
-Prices are in `cache_price_per_mtok` in the config, checked on the Pricing page on 2026-11-25:
+Prices are in `cache_price_per_mtok` in the config, checked on the Pricing page on 2026-12-28:
 
 | Token type | Compared with the input price |
 |---|---|
 | 5-minute cache write | 1.25x |
 | 1-hour cache write | 2x |
-| Cache read | 0.1x on Haiku 5.5 and older models; **0.05x** on Opus 5.5 and Sonnet 5.5; **0.025x** on Fable 5.2 and 5.1 |
+| Cache read | 0.1x on Haiku 5.5 and older models; **0.05x** on Opus and Sonnet 5.5/5.6; **0.025x** on Fable 5.2 and 5.1 |
 
 The consequence, from the Pricing page: the 5-minute cache breaks even after **1 read**, the 1-hour cache after **2 reads**. Part 6 of script 02 works this out again for each model with the prices in the config. Exercise 1 makes you write it yourself.
 
@@ -178,7 +178,7 @@ What to know (Token counting docs, checked 2026-11-25):
 - **Free**, but it has its own requests-per-minute limit, separate from the Messages API limit.
 - The count is an **estimate**. It can differ a little from the real `usage`. Tokens added by the system may be counted but are not billed.
 - **No cache.** It accepts `cache_control`, but only `create` writes and reads the cache. The count is the total input, before taking out the part that will be read from the cache.
-- The model's 400 rules still apply. For example: Opus 5.5, Sonnet 5.5 and Fable 5.2 refuse `tool_choice` any/tool even when counting tokens.
+- The model's 400 rules still apply. For example: Opus 5.5/5.6, Sonnet 5.5/5.6 and Fable 5.2 refuse `tool_choice` any/tool even when counting tokens.
 - Each model counts with its own tokenizer. From model 4.7 on, the same text gives about 30% more tokens than on older models (up to about 35% with Opus 5.5, depending on the content). Count again with the exact model you will use.
 - Some inputs that `create` accepts make `count_tokens` return an error: server tools (except the advisor tool), the MCP connector, images/PDFs sent by `url` or `file` (Files API). Images and PDFs must be sent as base64.
 
@@ -272,8 +272,8 @@ Two limits of this repo:
 | Thinking off by default, costs nothing unless turned on | Adaptive thinking is on by default; thinking tokens count as output, even when the text is hidden |
 | Thinking limited with `budget_tokens` | `budget_tokens` returns 400; cut the cost with `effort`, cap it with `max_tokens` |
 | Thinking from old turns dropped from the context | Old thinking is kept and counts as input tokens in later turns |
-| Cache reads at 0.1x the input price (still so on Haiku 5.5 and older models) | 0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.1 and 5.2 |
-| Cache threshold 1,024 to 4,096 tokens on 4.x models and Sonnet 5 | 512 tokens on all 5 active models |
+| Cache reads at 0.1x the input price (still so on Haiku 5.5 and older models) | 0.05x on Opus and Sonnet 5.5/5.6, 0.025x on Fable 5.1 and 5.2 |
+| Cache threshold 1,024 to 4,096 tokens on 4.x models and Sonnet 5 | 512 tokens on every active model in the config |
 | Token counts from old models | New tokenizer (from 4.7): about 30% more tokens for the same text |
 | Each turn resends the whole conversation | Message threads (beta) added: send only the new message, same price |
 

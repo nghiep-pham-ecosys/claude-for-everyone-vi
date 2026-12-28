@@ -4,7 +4,17 @@ Mọi thay đổi đáng kể của repo ghi ở đây. Định dạng theo [Kee
 
 ## [Chưa phát hành]
 
-_(chưa có)_
+### Thêm
+
+- `claude-opus-5-6` và `claude-sonnet-5-6` (ra mắt 21/12/2026) trong `config/models.yaml`, kèm giới hạn schema strict riêng: 256 tool strict, từ khoá ngoài JSON Schema trả 400.
+- `check_models.py` báo lỗi khi `default_model` không active.
+
+### Thay đổi
+
+- Sonnet 4.5 ghi `retired` (30/11/2026). Model `deprecated` tới ngày `retire_on` thì `claude_vi` và `check_models.py` coi là retired. Mock Agent SDK cũng từ chối model đã retired.
+- Mock Agent SDK: alias `opus` và `sonnet` trỏ tới Opus 5.6 và Sonnet 5.6.
+- `NOTICE.md`: ghi lại giấy phép `anthropics/skills` theo từng phần và giấy phép Apache 2.0 của SDK từ bản 2.0.0.
+- Bài đọc module 01–08 (cả bản tiếng Anh) nhắc luật của Opus 5.6 và Sonnet 5.6. Model mặc định vẫn là Haiku 5.5.
 
 ## [0.1.0] - 2026-11-25
 

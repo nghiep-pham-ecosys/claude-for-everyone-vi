@@ -2,7 +2,7 @@
 
 There is no temperature any more. On 5.x models, output_config.effort (low, medium, high, xhigh, max)
 controls how much work Claude puts in: thinking, length, number of tool calls.
-Haiku 5.5 and Opus 5.5 default to "medium"; Sonnet 5.5 and Fable 5.1 default to "high".
+Haiku 5.5, Opus 5.5/5.6 and Sonnet 5.6 default to "medium"; Sonnet 5.5 and Fable 5.1/5.2 default to "high".
 
 Run:  CLAUDE_MOCK=1 uv run python en/modules/02-prompt-engineering/python/05_effort.py
 """

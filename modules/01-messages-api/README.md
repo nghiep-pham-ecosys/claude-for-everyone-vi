@@ -98,6 +98,7 @@ Vì vậy **luôn** lấy text bằng `text_of(msg)`: hàm này ghép mọi bloc
 | `tool_use` | Claude muốn gọi tool | Module 03 |
 | `pause_turn` | Vòng lặp server tool chạm giới hạn | Gửi lại nội dung assistant y nguyên để tiếp tục |
 | `refusal` | Claude từ chối | Đọc `msg.stop_details`; thử model khác hoặc diễn đạt lại |
+| `schema_enforcement_failed` | Hiếm gặp, chỉ trên model sau 5.5 (Opus 5.6, Sonnet 5.6): kết quả không khớp schema của structured outputs hoặc strict tool use | Bỏ response này, không chạy tool trong đó |
 
 [`03_stop_reason_usage.py`](python/03_stop_reason_usage.py) gọi cùng một câu hỏi với `max_tokens=1024` và `max_tokens=10` để bạn thấy `end_turn` và `max_tokens`.
 
@@ -179,7 +180,7 @@ Khi đang stream, lỗi có thể đến **sau** khi đã nhận HTTP 200, dư�
 | `temperature`, `top_p`, `top_k` để điều khiển | Trả 400; bị bỏ khỏi Python SDK ≥1.0. Điều khiển bằng prompt và `output_config.effort` |
 | Prefill: kết thúc `messages` bằng lượt assistant để ép định dạng | Trả 400. Dùng structured outputs (module 05) |
 | `thinking={"type": "enabled", "budget_tokens": N}` | Bị bỏ; dùng adaptive thinking + effort (module 07) |
-| Tắt thinking bằng `{"type": "disabled"}` | Trong các model repo dùng, chỉ Haiku 5.5 còn nhận (ở effort `high` trở xuống). Sonnet 5.5 dùng `{"type": "between_tools"}`. Opus 5.5 và Fable 5.1 không tắt được |
+| Tắt thinking bằng `{"type": "disabled"}` | Trong các model repo dùng, chỉ Haiku 5.5 còn nhận (ở effort `high` trở xuống). Sonnet 5.5 dùng `{"type": "between_tools"}`. Opus 5.5/5.6, Sonnet 5.6 và Fable 5.1/5.2 không tắt được |
 | Thinking không ràng buộc với lịch sử | Block thinking gắn với phần hội thoại trước nó; giữ lịch sử append-only |
 | Chỉ có `system` ở đầu | Có thể chèn message `role: "system"` giữa hội thoại (sau một lượt user) — xem references |
 

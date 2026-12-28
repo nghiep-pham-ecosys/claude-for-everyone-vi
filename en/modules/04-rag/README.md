@@ -179,7 +179,7 @@ Script 04 always searches first, then asks. [`05_rag_tool.py`](python/05_rag_too
 
 - If a `tool_result` holds one `search_result`, every block inside it must be a `search_result`. To add a note, put it in the `content` of a `search_result`.
 - If nothing is found, return a text block like "No chunk found." instead of raising an error, so Claude can explain it to the user.
-- Keep `tool_choice` at `auto`. The Search results docs have an example that forces the tool call with `tool_choice`, but `any`/`tool` returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.x. To be sure Claude searches, use script 04: search first, in code.
+- Keep `tool_choice` at `auto`. The Search results docs have an example that forces the tool call with `tool_choice`, but `any`/`tool` returns 400 on Opus 5.5/5.6, Sonnet 5.5/5.6 and Fable 5.1/5.2. To be sure Claude searches, use script 04: search first, in code.
 
 ## 7. Going further: add local embeddings
 
@@ -215,7 +215,7 @@ Anthropic has no embedding API of its own. The Embeddings docs point to outside 
 | Before | Now |
 |---|---|
 | Paste chunks into the prompt and ask the model to write "[source 2]" | `search_result` blocks + citations: the API returns the `source` and the block position, and `cited_text` costs no output tokens |
-| Force the search tool with `tool_choice` `any` | 400 on Opus 5.5, Sonnet 5.5, Fable 5.x; search first in code, or keep `auto` |
+| Force the search tool with `tool_choice` `any` | 400 on Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2; search first in code, or keep `auto` |
 | Prefill "According to the documents," to keep Claude on the documents | Prefill returns 400; say it clearly in `system` |
 | Chunk context generated with Claude 3 Haiku (the 2024 blog post) | Haiku 5.5 with effort `low`; Claude 3 Haiku retired on 2026-04-20 |
 

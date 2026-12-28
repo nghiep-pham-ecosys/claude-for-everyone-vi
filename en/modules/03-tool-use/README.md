@@ -63,7 +63,7 @@ A tool has `name`, `description` and `input_schema`; optionally `strict` and `in
 
 ### Strict tool use
 
-Add `"strict": true` and the API **guarantees** that `input` always matches the schema (right types, all required fields, and a valid `name`). A strict schema follows the same limits as structured outputs (module 02): `additionalProperties: false`, no `minimum`/`maxLength`... At most 20 strict tools in one request.
+Add `"strict": true` and the API **guarantees** that `input` always matches the schema (right types, all required fields, and a valid `name`). A strict schema follows the same limits as structured outputs (module 02): `additionalProperties: false`, no `minimum`/`maxLength`... At most 20 strict tools in one request (256 on Opus 5.6 and Sonnet 5.6).
 
 ## 3. The tool loop
 
@@ -99,7 +99,7 @@ On 5.x models, an assistant turn with `tool_use` usually has a `thinking` block 
 | `{"type": "auto"}` | Claude decides whether to call a tool (the default when there are `tools`) | ✅ |
 | `{"type": "auto", "disable_parallel_tool_use": true}` | At most one tool per turn | ✅ |
 | `{"type": "none"}` | No tool calls | ✅ |
-| `any` / `tool` (force a tool call) | **400** on Opus 5.5, Sonnet 5.5, Fable 5.1. Haiku 5.5 accepts it, but then skips thinking | ❌ not used |
+| `any` / `tool` (force a tool call) | **400** on Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Haiku 5.5 accepts it, but then skips thinking | ❌ not used |
 
 To make Claude use tools more, say it in the prompt: *"Use the tools to check before you answer."* To make the tool input always match the schema, use `strict: true`. To give the **answer** a fixed format, use structured outputs.
 
@@ -109,7 +109,7 @@ To make Claude use tools more, say it in the prompt: *"Use the tools to check be
 - Claude calls a tool name that does not exist → return `is_error` with the list of tools that do exist.
 - **Tool results are untrusted data** (web pages, emails, files users upload): they can hold harmful instructions (indirect prompt injection). Keep that content **inside the `tool_result`**; do not copy it into `system` or into a user text block.
 
-Cost: tool definitions, `tool_use` blocks and `tool_result` blocks all count as tokens. Also, when there are `tools`, the API adds a system prompt for tools: 286 tokens with `auto`/`none` on Haiku 5.5, Sonnet 5.5 and Opus 5.5.
+Cost: tool definitions, `tool_use` blocks and `tool_result` blocks all count as tokens. Also, when there are `tools`, the API adds a system prompt for tools: 286 tokens with `auto`/`none` on Haiku 5.5, Sonnet 5.5 and Opus 5.5; 285 tokens on Sonnet 5.6 and Opus 5.6.
 
 ## Common traps
 
@@ -128,11 +128,11 @@ Cost: tool definitions, `tool_use` blocks and `tool_result` blocks all count as 
 
 | Before | Now |
 |---|---|
-| `tool_choice={"type": "any"}` to force a tool call | 400 on Opus 5.5, Sonnet 5.5, Fable 5.1. Use `auto` + `strict: true` + an instruction in the prompt |
+| `tool_choice={"type": "any"}` to force a tool call | 400 on Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Use `auto` + `strict: true` + an instruction in the prompt |
 | Validate it yourself and retry when the tool input has the wrong type | `strict: true` guarantees the input matches the schema |
 | The assistant turn had only text + tool_use | It usually has a `thinking` block in front; send it back unchanged |
 | Edit the history freely between turns | A thinking block is tied to what came before it; keep the history append-only |
-| The tool system prompt was about 500 tokens (Sonnet/Haiku 4.5) | 286 tokens on Haiku 5.5, Sonnet 5.5, Opus 5.5 |
+| The tool system prompt was about 500 tokens (Sonnet/Haiku 4.5) | 286 tokens on Haiku 5.5, Sonnet 5.5, Opus 5.5; 285 on Sonnet 5.6, Opus 5.6 |
 
 ## Exercises
 

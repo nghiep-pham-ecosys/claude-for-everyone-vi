@@ -2,7 +2,7 @@
 
 Script 04 luôn tìm trước rồi mới hỏi. Cách này để Claude quyết định có cần tìm không, tìm bằng từ khoá gì,
 và tìm thêm nếu chưa đủ. Tool trả về danh sách search_result; không có kết quả thì trả một block text
-nói rõ, đừng ném lỗi. tool_choice giữ "auto" (any/tool trả 400 trên Opus/Sonnet 5.5, Fable 5.x).
+nói rõ, đừng ném lỗi. tool_choice giữ "auto" (any/tool trả 400 trên Opus/Sonnet 5.5/5.6, Fable 5.1/5.2).
 
 Chạy:  CLAUDE_MOCK=1 uv run python modules/04-rag/python/05_rag_tool.py
 """

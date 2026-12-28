@@ -117,7 +117,7 @@ Other ways to drop prefill, according to the docs:
 `temperature`, `top_p` and `top_k` are gone. The new knob is `output_config.effort`: `low`, `medium`, `high`, `xhigh`, `max`.
 
 - Effort affects **all** output tokens: the length, the number of tool calls, and the depth of thinking.
-- Defaults: `medium` on Haiku 5.5 and Opus 5.5; `high` on Sonnet 5.5 and Fable 5.1.
+- Defaults: `medium` on Haiku 5.5, Opus 5.5/5.6 and Sonnet 5.6; `high` on Sonnet 5.5 and Fable 5.1/5.2.
 - `low` fits simple, fast, high-volume work. `high` fits work that must follow strict instructions. Use `xhigh`/`max` only when you measure a real gain in quality.
 - Effort is a **behavior signal**, not a hard token budget. `max_tokens` is the hard cap.
 - `"adaptive"` is a thinking mode, **not** an effort level.

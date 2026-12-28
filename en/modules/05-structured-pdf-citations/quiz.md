@@ -13,7 +13,7 @@ Pick one answer. The answer and the explanation are in the folded part under eac
 **B.** `transform_schema` drops `minimum` from the schema because the API does not support it, and copies it into the description. Read the result with `PhepDo.model_validate_json` to check it again.
 </details>
 
-**2.** A request has an `output_config.format` with 10 optional fields, and 3 tools with `strict: true`, each with 5 optional fields. What happens?
+**2.** On Haiku 5.5, a request has an `output_config.format` with 10 optional fields, and 3 tools with `strict: true`, each with 5 optional fields. What happens?
 
 - A. It runs fine, because each schema is under 24
 - B. Error 400, because the total of 25 optional fields goes over the limit of 24, counted across the request

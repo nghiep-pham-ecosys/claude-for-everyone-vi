@@ -128,7 +128,7 @@ Trần chi phí ở đây chỉ tính output. Input chưa biết trước, và l
 - không rút gọn kết quả tool cũ giữa chừng; muốn gọn thì rút gọn **trước** khi gửi lần đầu;
 - không dựng lại tham số `system` mỗi lượt.
 
-Sai một trong ba thì prefix check làm block thinking hỏng: lỗi 400 trên tài khoản tạo từ 31/8/2026.
+Sai một trong ba thì prefix check làm block thinking hỏng: lỗi 400 trên tài khoản tạo từ 31/8/2026 (Fable 5.2, Opus 5.6 và Sonnet 5.6: trên mọi tài khoản).
 
 **Nhắc giữa chừng bằng message `system`.** Ở lượt cuối, script nối thêm `{"role": "system", "content": "Đây là lượt cuối được phép..."}` ngay sau lượt user chứa `tool_result`. Không sửa tham số `system`. Docs Mid-conversation system messages nói rõ: trong vòng lặp agent, đặt message `system` sau lượt `user` mang `tool_result`; với Sonnet 5.5 và Haiku 5.5, giữ lời nhắc của chương trình ở một message `system` riêng, không trộn với lời của người dùng. Mock không đọc lời nhắc, nên ở mock mode agent vẫn gọi tool ở lượt cuối.
 
@@ -169,7 +169,7 @@ Chỉ những điều repo đã kiểm ở module 03, 07 và trong [references.m
 
 | Trước đây | Bây giờ |
 |---|---|
-| Ép agent gọi tool bằng `tool_choice` any/tool | 400 trên Opus 5.5, Sonnet 5.5, Fable 5.x; dùng `auto`, `strict: true` và chỉ dẫn trong prompt |
+| Ép agent gọi tool bằng `tool_choice` any/tool | 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2; dùng `auto`, `strict: true` và chỉ dẫn trong prompt |
 | Thinking giữa các lần gọi tool cần beta header | Adaptive thinking tự nghĩ xen giữa các lần gọi tool, không cần beta |
 | Thinking của lượt cũ bị bỏ khỏi context | Được giữ lại và tính là input; agent dài tích luỹ thinking |
 | Sửa `system` giữa chừng để đổi chỉ dẫn | Hỏng block thinking (prefix check); thêm message `system` sau lượt user |

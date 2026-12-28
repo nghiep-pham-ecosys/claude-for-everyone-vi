@@ -7,6 +7,7 @@ Mọi dữ kiện về API, giá và hành vi model trong module này được k
 | Request, hội thoại nhiều lượt, prefill bị bỏ, message `system` giữa hội thoại | [Using the Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) | Mục 1, 2, "Điều gì đã thay đổi" |
 | Tham chiếu đầy đủ tham số | [Messages API reference](https://platform.claude.com/docs/en/api/messages/create) | Mục 1 |
 | Các giá trị `stop_reason`, `stop_details` | [Handling stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) | Mục 4, bài 2 |
+| `schema_enforcement_failed` chỉ có trên model sau 5.5; Opus 5.6 và Sonnet 5.6 không tắt được thinking (kiểm 28/12/2026) | [Handling stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons#schema-enforcement-failed), [Thinking configuration](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/configuration#thinking-types-by-model) | Mục 4, "Điều gì đã thay đổi" |
 | Thinking bật sẵn, `display` mặc định `"omitted"`, thinking tính là output token và vào `max_tokens`; tắt thinking theo từng model | [Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) | Mục 3, 5, "Điều gì đã thay đổi" |
 | Mã lỗi, `request-id`, SDK tự retry 2 lần và tôn trọng `retry-after`, lỗi thinking block bị sửa / gắn với hội thoại khác | [Claude API errors](https://platform.claude.com/docs/en/api/errors) | Mục 7, bài 3 |
 | Giới hạn kích thước request Messages API tăng từ 32 MB lên 128 MB trên Claude API (kiểm 09/11/2026) | [Release notes 28/10/2026](https://platform.claude.com/docs/en/release-notes/overview), [Request size limits](https://platform.claude.com/docs/en/api/overview#request-size-limits) | Mục 7 |
@@ -15,13 +16,14 @@ Mọi dữ kiện về API, giá và hành vi model trong module này được k
 | Rate limit, spend limit | [Rate limits](https://platform.claude.com/docs/en/api/rate-limits) | Mục 7 |
 | Kiểu dữ liệu `Message`, `RawMessageStreamEvent`, `OutputTokensDetails.thinking_tokens`, các lớp lỗi | `anthropic` Python SDK 1.17.0 (đọc mã nguồn đã cài) | Mock, test |
 
-## Giá đã kiểm (24/10/2026, USD / triệu token)
+## Giá đã kiểm (28/12/2026, USD / triệu token)
 
 | Model | Input | Output |
 |---|---|---|
 | `claude-haiku-5-5` (prompt ≤ 100.000 token) | 0,10 | 0,50 |
-| `claude-sonnet-5-5` | 2 | 10 |
-| `claude-opus-5-5` | 4 | 20 |
+| `claude-sonnet-5-6`, `claude-sonnet-5-5` | 2 | 10 |
+| `claude-opus-5-6`, `claude-opus-5-5` | 4 | 20 |
+| `claude-fable-5-2` | 8 | 40 |
 | `claude-fable-5-1` | 10 | 50 |
 
 Khớp với `price_per_mtok` trong [`config/models.yaml`](../../config/models.yaml). Giá có thể đổi; kiểm lại trang Pricing trước khi trích dẫn.

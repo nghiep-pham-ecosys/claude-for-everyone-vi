@@ -98,6 +98,7 @@ Read `stop_reason` **before** you trust the text.
 | `tool_use` | Claude wants to call a tool | Module 03 |
 | `pause_turn` | A server tool loop hit its limit | Send the assistant content back unchanged to continue |
 | `refusal` | Claude refused | Read `msg.stop_details`; try another model or rephrase |
+| `schema_enforcement_failed` | Rare, only on models after 5.5 (Opus 5.6, Sonnet 5.6): the output does not match the schema of structured outputs or strict tool use | Discard this response, and do not run its tools |
 
 [`03_stop_reason_usage.py`](python/03_stop_reason_usage.py) asks the same question with `max_tokens=1024` and with `max_tokens=10`, so you can see `end_turn` and `max_tokens`.
 
@@ -179,7 +180,7 @@ While streaming, an error can arrive **after** you got HTTP 200, as an `error` e
 | `temperature`, `top_p`, `top_k` for control | Return 400; dropped from Python SDK 1.0 and later. Control with the prompt and `output_config.effort` |
 | Prefill: end `messages` with an assistant turn to force a format | Returns 400. Use structured outputs (module 05) |
 | `thinking={"type": "enabled", "budget_tokens": N}` | Dropped; use adaptive thinking plus effort (module 07) |
-| Turn thinking off with `{"type": "disabled"}` | Of the models this repo uses, only Haiku 5.5 still accepts it (at effort `high` or lower). Sonnet 5.5 uses `{"type": "between_tools"}`. Opus 5.5 and Fable 5.1 cannot turn it off |
+| Turn thinking off with `{"type": "disabled"}` | Of the models this repo uses, only Haiku 5.5 still accepts it (at effort `high` or lower). Sonnet 5.5 uses `{"type": "between_tools"}`. Opus 5.5/5.6, Sonnet 5.6 and Fable 5.1/5.2 cannot turn it off |
 | Thinking was not tied to the history | A thinking block is tied to the conversation before it; keep the history append-only |
 | `system` only at the start | You can insert a `role: "system"` message mid-conversation (after a user turn). See references |
 

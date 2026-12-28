@@ -122,7 +122,7 @@ client.create(system=system, messages=[{"role": "user", "content": cau_hoi}])
 - Prefix đi theo thứ tự **tools → system → messages**. Đổi một chỗ thì cache của chỗ đó và mọi phần sau nó mất.
 - Tối đa **4 breakpoint** mỗi request. `claude_vi.rules` chặn trước khi gửi.
 - `ttl` (thời gian sống): `"5m"` (mặc định) hoặc `"1h"`. Mỗi lần đọc trúng thì cache được làm mới, không tốn thêm. Nếu dùng cả hai, breakpoint `1h` phải đứng trước breakpoint `5m`.
-- Prompt ngắn hơn ngưỡng thì **không được cache và không báo lỗi**. Ngưỡng của 5 model active là 512 token (`cache_min_tokens` trong config). Cả hai trường cache trong `usage` khi đó bằng 0.
+- Prompt ngắn hơn ngưỡng thì **không được cache và không báo lỗi**. Ngưỡng của mọi model active là 512 token (`cache_min_tokens` trong config). Cả hai trường cache trong `usage` khi đó bằng 0.
 - **Automatic caching:** một trường `cache_control` ở cấp cao nhất của request. API tự đặt breakpoint lên block cuối cùng cache được của `messages` (block cuối không hợp lệ thì lùi về block gần nhất) và dời theo khi hội thoại dài ra. Nó chiếm một trong 4 chỗ breakpoint. Nếu block cuối đổi mỗi lần (giờ hiện tại, chỗ trống điền sau), dùng breakpoint tự đặt ở cuối phần không đổi thay vì automatic caching.
 
 ### Đọc `usage` khi có cache
@@ -139,13 +139,13 @@ tổng input = cache_read_input_tokens + cache_creation_input_tokens + input_tok
 
 ### Giá
 
-Giá nằm ở `cache_price_per_mtok` trong config, kiểm trên trang Pricing ngày 25/11/2026:
+Giá nằm ở `cache_price_per_mtok` trong config, kiểm trên trang Pricing ngày 28/12/2026:
 
 | Loại token | So với giá input |
 |---|---|
 | Ghi cache 5 phút | 1,25x |
 | Ghi cache 1 giờ | 2x |
-| Đọc cache | 0,1x ở Haiku 5.5 và các model cũ hơn; **0,05x** ở Opus 5.5 và Sonnet 5.5; **0,025x** ở Fable 5.2 và 5.1 |
+| Đọc cache | 0,1x ở Haiku 5.5 và các model cũ hơn; **0,05x** ở Opus và Sonnet 5.5/5.6; **0,025x** ở Fable 5.2 và 5.1 |
 
 Hệ quả, theo trang Pricing: cache 5 phút hoà vốn sau **1 lần đọc**, cache 1 giờ sau **2 lần đọc**. Phần 6 của script 02 tính lại điều này cho từng model bằng giá trong config. Bài 1 bắt bạn tự viết.
 
@@ -176,7 +176,7 @@ toi_da = (n * gia["input"] + max_tokens * gia["output"]) / 1_000_000
 - **Miễn phí**, nhưng có giới hạn số request mỗi phút riêng, tách khỏi giới hạn của Messages API.
 - Số đếm là **ước tính**, có thể lệch chút ít so với `usage` thật. Token do hệ thống thêm có thể được đếm nhưng không bị tính tiền.
 - **Không dùng cache.** Nhận `cache_control` nhưng chỉ `create` mới ghi và đọc cache. Số đếm là tổng input, chưa trừ phần sẽ đọc từ cache.
-- Luật 400 của model vẫn áp dụng. Ví dụ: Opus 5.5, Sonnet 5.5 và Fable 5.2 từ chối `tool_choice` any/tool ngay cả khi đếm token.
+- Luật 400 của model vẫn áp dụng. Ví dụ: Opus 5.5/5.6, Sonnet 5.5/5.6 và Fable 5.2 từ chối `tool_choice` any/tool ngay cả khi đếm token.
 - Mỗi model đếm bằng tokenizer của nó. Từ model 4.7 trở đi, cùng một đoạn text cho khoảng 30% token nhiều hơn so với model cũ (tới khoảng 35% với Opus 5.5, tuỳ nội dung). Đếm lại bằng đúng model sẽ dùng.
 - Một số input `create` nhận nhưng `count_tokens` trả lỗi: server tool (trừ advisor tool), MCP connector, ảnh/PDF gửi bằng `url` hoặc `file` (Files API). Ảnh và PDF phải gửi base64.
 
@@ -270,8 +270,8 @@ Hai giới hạn của repo:
 | Thinking tắt mặc định, không tốn gì nếu không bật | Adaptive thinking bật sẵn; token thinking tính là output, kể cả khi text bị ẩn |
 | Giới hạn thinking bằng `budget_tokens` | `budget_tokens` trả 400; giảm chi phí bằng `effort`, chặn trần bằng `max_tokens` |
 | Thinking của lượt cũ bị bỏ khỏi context | Thinking cũ được giữ lại và tính là input token ở các lượt sau |
-| Đọc cache 0,1x giá input (vẫn vậy ở Haiku 5.5 và model cũ hơn) | 0,05x ở Opus 5.5 và Sonnet 5.5, 0,025x ở Fable 5.1 và 5.2 |
-| Ngưỡng cache 1.024 tới 4.096 token ở model 4.x và Sonnet 5 | 512 token ở cả 5 model active |
+| Đọc cache 0,1x giá input (vẫn vậy ở Haiku 5.5 và model cũ hơn) | 0,05x ở Opus và Sonnet 5.5/5.6, 0,025x ở Fable 5.1 và 5.2 |
+| Ngưỡng cache 1.024 tới 4.096 token ở model 4.x và Sonnet 5 | 512 token ở mọi model active trong config |
 | Số token đếm ở model cũ | Tokenizer mới (từ 4.7): khoảng 30% token nhiều hơn cho cùng text |
 | Mỗi lượt gửi lại cả hội thoại | Có thêm message threads (beta): chỉ gửi message mới, giá không đổi |
 
