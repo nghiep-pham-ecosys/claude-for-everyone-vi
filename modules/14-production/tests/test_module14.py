@@ -30,7 +30,7 @@ sys.path.insert(0, str(MODULE / "python"))
 
 import gia_lap as GL
 import so_ngan_sach as SO
-import tro_ly as TL
+import tro_ly_ptn as TL
 
 
 def _nap_py(ten):

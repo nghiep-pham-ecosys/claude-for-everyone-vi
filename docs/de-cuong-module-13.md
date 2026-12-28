@@ -1,6 +1,6 @@
 # Đề cương module 13 · Evals
 
-> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #14.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang; module đã viết ở [`modules/13-evals/`](../modules/13-evals/README.md) (issue #14, #26). Đề cương giữ lại làm hồ sơ.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 01, 02, 05; nên học 06 (chi phí) và 08 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 

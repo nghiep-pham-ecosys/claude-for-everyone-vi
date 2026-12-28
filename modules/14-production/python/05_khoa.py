@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from tro_ly import MAU_KHOA, Settings  # noqa: E402
+from tro_ly_ptn import MAU_KHOA, Settings  # noqa: E402
 
 BIEN = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 

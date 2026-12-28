@@ -33,5 +33,11 @@ modules:
     video: ""
   11-claude-code:
     video: ""
+  12-agent-skills:
+    video: ""
+  13-evals:
+    video: ""
   14-production:
+    video: ""
+  15-nghien-cuu:
     video: ""

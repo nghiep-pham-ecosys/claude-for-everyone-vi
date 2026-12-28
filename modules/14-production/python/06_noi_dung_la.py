@@ -19,7 +19,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from tro_ly import DATA, GHI_CHU_CA_DEM, client_kich_ban, tao_client  # noqa: E402
+from tro_ly_ptn import DATA, GHI_CHU_CA_DEM, client_kich_ban, tao_client  # noqa: E402
 
 import anthropic  # noqa: E402
 

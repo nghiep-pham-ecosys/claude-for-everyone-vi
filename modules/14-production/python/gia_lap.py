@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from typing import Any
 from unittest import mock
 
-from tro_ly import ClaudeVi, Settings
+from tro_ly_ptn import ClaudeVi, Settings
 
 import anthropic
 import httpx2

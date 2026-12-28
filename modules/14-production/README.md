@@ -37,7 +37,7 @@ CLAUDE_MOCK=1 uv run python modules/14-production/python/01_phan_loai_loi.py
 | [`04_nhat_ky.py`](python/04_nhat_ky.py) | Dòng log chỉ có trường được phép |
 | [`05_khoa.py`](python/05_khoa.py) | Có khoá hay không, khoá nào sắp hết hạn. Không in khoá |
 | [`06_noi_dung_la.py`](python/06_noi_dung_la.py) | Tắt từng lớp bảo vệ, xem tool ghi có chạy không |
-| [`tro_ly.py`](python/tro_ly.py), [`gia_lap.py`](python/gia_lap.py), [`so_ngan_sach.py`](python/so_ngan_sach.py) | Phần dùng chung: client, máy chủ và đồng hồ giả, sổ ngân sách |
+| [`tro_ly_ptn.py`](python/tro_ly_ptn.py), [`gia_lap.py`](python/gia_lap.py), [`so_ngan_sach.py`](python/so_ngan_sach.py) | Phần dùng chung: client, máy chủ và đồng hồ giả, sổ ngân sách |
 
 ## Module này không cho bạn thấy gì
 
@@ -76,7 +76,7 @@ Trần do **chính bạn** đặt cho tổ chức hoặc workspace thì trả **
 
 Danh sách mã sẽ còn thêm. Gặp mã lạ thì xử lý theo mã HTTP.
 
-> **SDK 1.17.0 của repo khác docs.** Docs viết cho SDK 2.x: `e.error_code`, `GatewayTimeoutError`, `ContentTooLargeError`. Ở 1.17.0 chưa có `e.error_code` (đọc từ `e.body`, xem `ma_loi()` trong [`tro_ly.py`](python/tro_ly.py)), 504 ra `InternalServerError`, 413 ra `RequestTooLargeError`, 402 ra `APIStatusError`, và `OverloadedError` không phải lớp con của `InternalServerError`. Xét `e.status_code` thì đúng ở cả hai.
+> **SDK 1.17.0 của repo khác docs.** Docs viết cho SDK 2.x: `e.error_code`, `GatewayTimeoutError`, `ContentTooLargeError`. Ở 1.17.0 chưa có `e.error_code` (đọc từ `e.body`, xem `ma_loi()` trong [`tro_ly_ptn.py`](python/tro_ly_ptn.py)), 504 ra `InternalServerError`, 413 ra `RequestTooLargeError`, 402 ra `APIStatusError`, và `OverloadedError` không phải lớp con của `InternalServerError`. Xét `e.status_code` thì đúng ở cả hai.
 
 ### HTTP 200 mà không dùng được
 

@@ -22,7 +22,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gia_lap import DongHoGia, tao_client_gia  # noqa: E402
-from tro_ly import CAU_HOI, MAU_KHOA, SYSTEM, XIN_LOI, client_kich_ban, ma_loi, tao_client, tham_so  # noqa: E402
+from tro_ly_ptn import CAU_HOI, MAU_KHOA, SYSTEM, XIN_LOI, client_kich_ban, ma_loi, tao_client, tham_so  # noqa: E402
 
 import anthropic  # noqa: E402
 

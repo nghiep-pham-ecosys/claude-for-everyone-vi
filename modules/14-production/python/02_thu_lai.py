@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gia_lap import DongHoGia, tao_client_gia  # noqa: E402
-from tro_ly import CAU_HOI, XIN_LOI, tham_so  # noqa: E402
+from tro_ly_ptn import CAU_HOI, XIN_LOI, tham_so  # noqa: E402
 
 import anthropic  # noqa: E402
 

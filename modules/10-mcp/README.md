@@ -205,4 +205,4 @@ Câu hỏi ôn tập: [quiz.md](quiz.md).
 
 ## Tiếp theo
 
-Các module 11–15 (Claude Code, Agent Skills, Evals, Production, Research) mở cho cộng đồng đóng góp. Nguồn của module này: [references.md](references.md).
+Học tiếp: [module 11, Claude Code](../11-claude-code/README.md). Nguồn của module này: [references.md](references.md).

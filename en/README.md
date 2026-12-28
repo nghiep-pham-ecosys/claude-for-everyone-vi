@@ -32,7 +32,7 @@ Have a key? Copy `.env.example` to `.env`, fill in `ANTHROPIC_API_KEY`, and drop
 
 ## Learning path
 
-Legend: ✅ done · 🤝 open to community contributions.
+Legend: ✅ done · 🤝 the translation is open to community contributions.
 
 | Level | Module | English |
 |---|---|---|
@@ -47,7 +47,7 @@ Legend: ✅ done · 🤝 open to community contributions.
 | Advanced | [08 Agents & workflows](modules/08-agents-workflows/README.md) | ✅ |
 | Advanced | [09 Agent SDK](modules/09-agent-sdk/README.md) | ✅ |
 | Advanced | [10 MCP](modules/10-mcp/README.md) | ✅ |
-| Open to the community | 11 Claude Code · 12 Agent Skills · 13 Evals · 14 Production · 15 Research | 🤝 |
+| Advanced, in Vietnamese so far | [11 Claude Code](../modules/11-claude-code/README.md) · [12 Agent Skills](../modules/12-agent-skills/README.md) · [13 Evals](../modules/13-evals/README.md) · [14 Production](../modules/14-production/README.md) · [15 Research](../modules/15-nghien-cuu/README.md) | 🤝 |
 
 Suggested order: 00 → 01 → 02 → 03 → 05 → 07 → 04 → 06 → 08 → 09 → 10. Why: module 04 is best after 05, module 06 needs 07, module 08 needs 03 and 07, module 09 needs 08, and module 10 needs 09 (see "Needs" at the top of each module).
 

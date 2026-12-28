@@ -205,4 +205,4 @@ The function names in the exercises stay in Vietnamese, because the same tests g
 
 ## Next
 
-Modules 11–15 (Claude Code, Agent Skills, Evals, Production, Research) are open to community contributions. Sources for this module: [references.md](references.md).
+Modules 11 to 15 are written in Vietnamese. Their English edition is open to community contributions. Sources for this module: [references.md](references.md).
