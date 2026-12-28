@@ -32,6 +32,12 @@ default_model: claude-haiku-5-5
 # "How do discounts stack", kiểm 2026-11-25)
 batch_price_multiplier: 0.5
 
+# Tìm web (server tool web_search): 10 USD cho 1.000 lượt tìm, cộng thêm tiền token. Lượt tìm lỗi không tính tiền; mỗi
+# lượt tính một lần dù có bao nhiêu kết quả. Qua Batch API giá này giữ nguyên, không giảm 50%.
+# Nguồn: https://platform.claude.com/docs/en/about-claude/pricing#web-search-tool và
+#        https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool#batch-requests (kiểm 2026-12-28)
+web_search_price_per_1000: 10.0
+
 models:
   claude-fable-5-2:
     # Ra mắt 2026-11-09: https://platform.claude.com/docs/en/release-notes/overview#november-9-2026

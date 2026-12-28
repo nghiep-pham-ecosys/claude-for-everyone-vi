@@ -141,8 +141,10 @@ def estimate_cost_usd(msg: Message, batch: bool = False) -> float:
     """Chi phí ước tính từ usage và giá trong config/models.yaml (module 06).
 
     Tính: input, output (gồm thinking), ghi cache 5 phút / 1 giờ, đọc cache, giá prompt dài (khi model có
-    long_context, prompt tính cả token cache), batch=True nhân batch_price_multiplier. Chưa tính: inference_geo,
-    fast mode, server tool. Model chưa có giá, hoặc có token cache mà chưa có giá cache: trả nan.
+    long_context, prompt tính cả token cache), batch=True nhân batch_price_multiplier, và phí mỗi lượt tìm web
+    (usage.server_tool_use; batch không giảm phí này). Chưa tính: inference_geo, fast mode, server tool khác. Response
+    refusal vẫn tính theo usage, dù có loại API không thu tiền: con số có thể cao hơn hoá đơn. Model chưa có giá, hoặc
+    có token cache mà chưa có giá cache: trả nan.
     """
     from .config import load_models
 
@@ -162,4 +164,6 @@ def estimate_cost_usd(msg: Message, batch: bool = False) -> float:
     cost = u.input_tokens * price["input"] + u.output_tokens * price["output"]
     if cache:
         cost += (created - w1h) * cache["write_5m"] + w1h * cache["write_1h"] + read * cache["read"]
-    return cost / 1_000_000 * (cfg.get("batch_price_multiplier", 1.0) if batch else 1.0)
+    token = cost / 1_000_000 * (cfg.get("batch_price_multiplier", 1.0) if batch else 1.0)
+    searches = u.server_tool_use.web_search_requests if u.server_tool_use else 0
+    return token + searches * cfg["web_search_price_per_1000"] / 1000 if searches else token

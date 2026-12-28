@@ -1,8 +1,8 @@
 # Đề cương module 15 · Claude cho nghiên cứu
 
-> **Trạng thái (2026-12-28):** chờ duyệt. Đây là đề xuất, chưa có nội dung module. Issue #16.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #16.
 
-**Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 03, 04, 05, 08; nên học 06, 13 và 14 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`. Tìm web có **phí riêng cho mỗi lượt tìm**, ngoài tiền token; file giá chưa có mục này.
+**Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 03, 04, 05, 08; nên học 06, 13 và 14 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`. Tìm web có **phí riêng cho mỗi lượt tìm**, ngoài tiền token: `web_search_price_per_1000` trong file giá.
 
 ## Phạm vi
 
@@ -96,15 +96,22 @@ Kèm `solutions/`, `tests/test_module15.py`, `quiz.md` (10 câu) và `references
 
 **Đã có:** citations cho text và PDF, trích dẫn cho `search_result`, tool nhiều bước, `mock.da_gui`.
 
-**Phần mock còn thiếu**
+**Phần mock còn thiếu:** đã bổ sung cả năm mục ngày 28/12/2026 (issue #22), test ở `tests/test_kich_ban.py`.
 
-| # | Thiếu | Đề xuất |
+| # | Đã thiếu | Nay có |
 |---|---|---|
-| 1 | Server tool bị bỏ qua: gửi tool tìm web, mock chỉ trả text cố định | Thêm `MockAnthropic(web=[...])`: phát đủ `server_tool_use`, `web_search_tool_result`, trích dẫn URL và số lượt tìm trong `usage` |
-| 2 | Lỗi tìm web trong HTTP 200 và danh sách rỗng | Cùng tuỳ chọn, mỗi phần tử là kết quả, lỗi hoặc rỗng |
-| 3 | `stop_reason: "pause_turn"` | Thêm bước tạm dừng vào kịch bản; mock kiểm lượt sau có gửi lại nguyên phản hồi và cùng tool |
-| 4 | `estimate_cost_usd` không tính phí tìm web | Thêm giá vào `config/models.yaml` kèm nguồn và ngày, rồi cộng vào ước tính |
-| 5 | Câu tổng hợp luôn là text cố định | Dùng `tra_loi=[...]` đề xuất ở module 13 |
+| 1 | Server tool bị bỏ qua: gửi tool tìm web, mock chỉ trả text cố định | `MockAnthropic(web=[...])`, mỗi response lấy một phần tử: phát đủ `server_tool_use`, `web_search_tool_result`, trích dẫn URL và số lượt tìm trong `usage`. Áp dụng `max_uses` và lọc tên miền của tool |
+| 2 | Lỗi tìm web trong HTTP 200 và danh sách rỗng | Cùng tuỳ chọn: danh sách kết quả, mã lỗi như `"unavailable"`, hoặc `[]` |
+| 3 | `stop_reason: "pause_turn"` | `{"tim": [...], "tam_dung": True}`, hoặc `"cho"` khi lần tìm cuối chưa chạy. Request sau thiếu, sửa phản hồi hoặc đổi tool thì báo lỗi |
+| 4 | `estimate_cost_usd` không tính phí tìm web | Có `web_search_price_per_1000` kèm nguồn và ngày; `estimate_cost_usd` cộng phí này |
+| 5 | Câu tổng hợp luôn là text cố định | `tra_loi=[...]`; phần tử `None` giữ cách trả lời mặc định, ví dụ cho lượt trích dẫn tài liệu |
+
+**Mock vẫn không cho thấy:**
+
+- Claude có quyết định tìm hay không, và viết truy vấn gì: kịch bản quyết định. Truy vấn mặc định là câu hỏi cuối.
+- Lọc động (`web_search_20260209` trở lên), web fetch, và lượt gọi chung tool tìm web với tool của bạn. Tool của bạn luôn được gọi trước, tìm web ở lượt sau.
+- Số token thật của kết quả tìm. `encrypted_content` là chuỗi ngắn giả, nên các lượt sau đếm thiếu.
+- Mock chặt hơn docs: sửa bất cứ phần nào của phản hồi tạm dừng đều là 400. Docs chỉ nói chắc như vậy cho `encrypted_content` và cho tool đang chờ.
 
 ## Bẫy thường gặp
 
@@ -149,6 +156,6 @@ Kèm `solutions/`, `tests/test_module15.py`, `quiz.md` (10 câu) và `references
 
 ## Sau khi duyệt
 
-- Một issue code: mock mục 1–4, kèm test và giá tìm web trong `config/models.yaml`.
+- Phần code (mock mục 1–5, kèm test, và giá tìm web trong `config/models.yaml`): xong ở issue #22.
 - Một issue nội dung: viết module 15 và dữ liệu mẫu.
 - README lộ trình và `docs/pages/videos.yaml`: thêm hàng 15 cùng PR với module.

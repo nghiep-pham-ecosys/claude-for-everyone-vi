@@ -113,13 +113,16 @@ def check_request(params: dict[str, Any]) -> None:
 
     messages = params.get("messages") or []
     errors += system_message_errors(messages, model, rules)
-    if messages and messages[-1].get("role") == "assistant" and not rules.get("assistant_prefill_allowed", True):
+    if messages and messages[-1].get("role") == "assistant" and not _dang_tam_dung(messages[-1]) \
+            and not rules.get("assistant_prefill_allowed", True):
         errors.append(
             f"Prefill tin nhắn assistant không được hỗ trợ trên {model}. "
             "Dùng structured outputs (output_config.format) để ép định dạng."
         )
 
     errors += cache_control_errors(params)
+    errors += web_search_errors(params.get("tools") or [])
+    errors += server_tool_history_errors(messages, params.get("tools") or [])
 
     if errors:
         raise ModelRuleError("Request sẽ lỗi 400:\n- " + "\n- ".join(errors))
@@ -388,6 +391,90 @@ def tool_errors(params: dict[str, Any]) -> list[str]:
         if extra:
             errors.append(f"messages.{i + 1}: tool_result trỏ tới tool_use_id không có ở lượt trước: "
                           f"{', '.join(sorted(extra))}")
+    return errors
+
+
+WEB_SEARCH = "web_search"
+# Server tool mà count_tokens từ chối (docs Token counting, kiểm 2026-12-28): mọi server tool trừ advisor
+_SERVER_TOOL_PREFIXES = ("web_search_", "web_fetch_", "code_execution_", "tool_search_tool_")
+
+
+def is_server_tool(tool: dict[str, Any]) -> bool:
+    return (tool.get("type") or "").startswith(_SERVER_TOOL_PREFIXES)
+
+
+def is_web_search(tool: dict[str, Any]) -> bool:
+    return (tool.get("type") or "").startswith("web_search_")
+
+
+def _la_ket_qua_server(block: Any) -> bool:
+    return (_field(block, "type") or "").endswith("_tool_result")  # "tool_result" của tool của bạn không khớp
+
+
+def _dang_tam_dung(message: dict[str, Any]) -> bool:
+    """Lượt assistant cuối là một response pause_turn gửi lại, không phải prefill.
+
+    docs Stop reasons, "pause_turn" (kiểm 2026-12-28): request chạy tiếp KẾT THÚC bằng lượt assistant, không thêm lượt
+    user. API không cho biết nó phân biệt với prefill ra sao; ở đây: block cuối là server_tool_use hoặc kết quả của nó.
+    """
+    blocks = _blocks(message)
+    return bool(blocks) and (_field(blocks[-1], "type") == "server_tool_use" or _la_ket_qua_server(blocks[-1]))
+
+
+def web_search_errors(tools: list[dict[str, Any]]) -> list[str]:
+    """Khai báo tool tìm web (docs Web search tool và Server tools "Domain filtering", kiểm 2026-12-28)."""
+    errors = []
+    for t in tools:
+        if not is_web_search(t):
+            continue
+        if t.get("name") != WEB_SEARCH:
+            errors.append(f'Tool {t["type"]} phải có "name": "{WEB_SEARCH}".')
+        if t.get("allowed_domains") and t.get("blocked_domains"):
+            errors.append("web_search: chỉ dùng allowed_domains HOẶC blocked_domains, không dùng cả hai.")
+        for muc in [*(t.get("allowed_domains") or []), *(t.get("blocked_domains") or [])]:
+            if "://" in muc or "*" in muc.partition("/")[0] or not muc.partition("/")[0]:
+                errors.append(f"web_search: tên miền '{muc}' sai. Bỏ http(s)://, và chỉ dùng * trong đường dẫn "
+                              "(example.com/*).")
+        noi = t.get("user_location")
+        if noi is not None and (noi.get("type") != "approximate"
+                                or not any(noi.get(k) for k in ("city", "region", "country", "timezone"))):
+            errors.append('web_search: user_location cần "type": "approximate" và ít nhất một trong city, region, '
+                          "country, timezone.")
+    return errors
+
+
+def server_tool_history_errors(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> list[str]:
+    """Lịch sử có server tool: kết quả tìm web đủ encrypted_content, và lời gọi đang chờ còn chạy tiếp được.
+
+    docs Stop reasons, "When a server tool is still waiting" (kiểm 2026-12-28): block server_tool_use chưa có kết quả
+    chỉ hợp lệ khi request kết thúc bằng chính lượt assistant đó (pause_turn), hoặc bằng lượt user chỉ gồm tool_result
+    (có tool của bạn cùng nhóm), và `tools` vẫn khai báo tool đang chờ.
+    """
+    errors = []
+    da_co = {_field(b, "tool_use_id") for m in messages for b in _blocks(m) if _la_ket_qua_server(b)}
+    for i, m in enumerate(messages):
+        if m.get("role") != "assistant":
+            continue
+        blocks = _blocks(m)
+        for j, b in enumerate(blocks):
+            if _field(b, "type") == "web_search_tool_result" and isinstance(_field(b, "content"), list) \
+                    and not all(_field(r, "encrypted_content") for r in _field(b, "content")):
+                errors.append(f"messages.{i}.content.{j}: kết quả tìm web thiếu encrypted_content. Gửi lại nguyên "
+                              "content của assistant.")
+        sau = messages[i + 1:]
+        co_tool = any(_field(b, "type") == "tool_use" for b in blocks)
+        chay_tiep = not sau or (co_tool and len(sau) == 1 and _blocks(sau[0]) and all(
+            _field(b, "type") == "tool_result" for b in _blocks(sau[0])))
+        for b in blocks:
+            if _field(b, "type") != "server_tool_use" or _field(b, "id") in da_co:
+                continue
+            ten = _field(b, "name")
+            loi = (f"messages.{i}: `{ten}` tool use with id `{_field(b, 'id')}` was found without a corresponding "
+                   f"`{ten}_tool_result` block")
+            if not chay_tiep:
+                errors.append(f"{loi}. Lời gọi này chưa chạy: gửi lại nguyên lượt assistant, đừng thêm lượt user.")
+            elif not any(t.get("name") == ten for t in tools):
+                errors.append(f"{loi}, but no `{ten}` tool was provided")
     return errors
 
 

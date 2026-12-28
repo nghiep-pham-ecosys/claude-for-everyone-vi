@@ -1,6 +1,6 @@
 # Đề cương module 13 · Evals
 
-> **Trạng thái (2026-12-28):** chờ duyệt. Đây là đề xuất, chưa có nội dung module. Issue #14.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #14.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 01, 02, 05; nên học 06 (chi phí) và 08 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 
@@ -98,13 +98,15 @@ Kèm `solutions/`, `tests/test_module13.py`, `quiz.md` (10 câu) và `references
 
 **Đã có:** structured outputs trả JSON đúng schema, `count_tokens`, ước tính chi phí, `mock.da_gui` để kiểm request.
 
-**Phần mock còn thiếu**
+**Phần mock còn thiếu:** đã bổ sung cả ba mục ngày 28/12/2026 (issue #22), test ở `tests/test_kich_ban.py`.
 
-| # | Thiếu | Đề xuất |
+| # | Đã thiếu | Nay có |
 |---|---|---|
-| 1 | Không đặt được câu trả lời. Text thường luôn là một câu cố định, nên hai prompt luôn hoà | Thêm `MockAnthropic(tra_loi=[...])`: mỗi lời gọi lấy một text theo thứ tự; hết thì báo lỗi |
-| 2 | Người chấm giả chọn `enum` theo từ khoá trong prompt hoặc lấy phần tử đầu, không theo chất lượng | Dùng lại `tra_loi` với JSON viết sẵn |
-| 3 | Không trả được `stop_reason: "refusal"` | Cần cho bài 2; làm chung với module 14. Trước đó test tự dựng `Message` |
+| 1 | Không đặt được câu trả lời. Text thường luôn là một câu cố định, nên hai prompt luôn hoà | `MockAnthropic(tra_loi=[...])`: mỗi lượt trả lời bằng chữ lấy một phần tử theo thứ tự; hết thì `MockScriptError`, không quay về câu cố định |
+| 2 | Người chấm giả chọn `enum` theo từ khoá trong prompt hoặc lấy phần tử đầu, không theo chất lượng | `tra_loi` với JSON viết sẵn thành chuỗi. JSON lệch schema của request thì `MockScriptError`, vì API thật không trả như vậy |
+| 3 | Không trả được `stop_reason: "refusal"` | Phần tử `{"refusal": "bio"}` trong `tra_loi`; thêm `"text"` để từ chối giữa chừng. `max_tokens`: đặt `max_tokens` nhỏ hơn câu trả lời |
+
+**Mock vẫn không cho thấy:** câu trả lời đổi giữa các lần chạy (chỉ khi kịch bản viết vậy), và số token thật.
 
 Điểm số ở mock mode là **kịch bản viết sẵn**, không nói gì về Claude. Mọi script in dòng này.
 
@@ -144,6 +146,6 @@ Kèm `solutions/`, `tests/test_module13.py`, `quiz.md` (10 câu) và `references
 
 ## Sau khi duyệt
 
-- Một issue code: `tra_loi` trong `claude_vi`, kèm test.
+- Phần code (`tra_loi` trong `claude_vi`, kèm test): xong ở issue #22.
 - Một issue nội dung: viết module 13 và bộ câu thử.
 - README lộ trình và `docs/pages/videos.yaml`: thêm hàng 13 cùng PR với module.

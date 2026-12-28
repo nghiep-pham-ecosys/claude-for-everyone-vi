@@ -252,7 +252,7 @@ Hai giới hạn của repo:
 
 - **Cộng `thinking_tokens` vào `output_tokens`.** Thinking đã nằm trong `output_tokens`; cộng lại là tính hai lần.
 - **Gõ giá vào code.** Giá đổi; đọc từ `config/models.yaml`.
-- **Coi `estimate_cost_usd` là hoá đơn.** Nó chưa tính hệ số `inference_geo` (1,1x khi chọn chạy ở Mỹ), fast mode, server tool. Hoá đơn thật xem ở Console.
+- **Coi `estimate_cost_usd` là hoá đơn.** Nó chưa tính hệ số `inference_geo` (1,1x khi chọn chạy ở Mỹ), fast mode, server tool khác ngoài tìm web. Hoá đơn thật xem ở Console.
 - **Tính token đọc cache theo giá input.** Đọc cache có giá riêng, rẻ hơn nhiều; ghi cache thì đắt hơn input.
 - **Breakpoint đặt trên phần thay đổi mỗi lần.** Trả tiền ghi cache mãi mà không bao giờ đọc.
 - **Prompt dưới ngưỡng cache.** Không lỗi, không cache; kiểm `cache_creation_input_tokens` sau lần gọi đầu.
