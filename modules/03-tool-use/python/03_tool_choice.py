@@ -1,7 +1,7 @@
 """Module 03 — tool_choice: để Claude tự quyết, hoặc cấm dùng tool.
 
 Repo chỉ dùng "auto" (mặc định) và "none". "any"/"tool" (ép gọi tool) trả 400 trên
-Opus 5.5, Sonnet 5.5, Fable 5.1 — muốn đầu vào tool luôn đúng schema thì dùng strict tool use.
+Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2 — muốn đầu vào tool luôn đúng schema thì dùng strict tool use.
 
 Chạy:  CLAUDE_MOCK=1 uv run python modules/03-tool-use/python/03_tool_choice.py
 """

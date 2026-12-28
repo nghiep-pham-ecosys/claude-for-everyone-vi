@@ -19,7 +19,7 @@ CHECKS = [
     (re.compile(r"budget_tokens"),
      "extended thinking thủ công đã bị bỏ; dùng adaptive thinking + effort"),
     (re.compile(r"""["']type["']\s*:\s*["'](any|tool)["']"""),
-     "tool_choice any/tool trả 400 trên Fable 5.1, Opus 5.5, Sonnet 5.5"),
+     "tool_choice any/tool trả 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2"),
     (re.compile(r"\.content\[0\]\.text"),
      "block đầu có thể là thinking; dùng text_of(msg)"),
     (re.compile(r"""role["']?\s*[:=]\s*["']assistant["'][^}]*\}\s*\]\s*[,)]"""),

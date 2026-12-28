@@ -63,6 +63,18 @@ def test_unknown_and_retired_models():
         check_request({"model": "claude-haiku-4-5", "messages": []})
     with pytest.raises(ModelRuleError, match="ngừng"):
         check_request({"model": "claude-3-haiku-20240307", "messages": []})
+    with pytest.raises(ModelRuleError, match="2026-11-30.*404"):
+        check_request({"model": "claude-sonnet-4-5-20250929", "messages": []})
+
+
+def test_deprecated_model_counts_as_retired_from_its_date():
+    from datetime import date
+
+    from claude_vi.config import is_retired
+
+    entry = {"status": "deprecated", "retire_on": date(2026, 11, 30)}
+    assert not is_retired(entry, date(2026, 11, 29)) and is_retired(entry, date(2026, 11, 30))
+    assert is_retired({"status": "retired"}) and not is_retired({"status": "active"})
 
 
 def test_max_tokens_guard(mock_client):
@@ -515,6 +527,79 @@ def test_fable_5_2_rules():
         check_request({**base, "thinking": {"type": "disabled"}})
     with pytest.raises(ModelRuleError, match="tool_choice"):
         check_request({**base, "tools": [TOOL], "tool_choice": {"type": "any"}})
+
+
+def test_agent_sdk_mock_model_choice():
+    from claude_vi.agent_sdk_mock import ClaudeAgentOptions, _model
+
+    # docs Claude Code, Model configuration (kiểm 2026-12-28): alias trên Anthropic API
+    for alias, model in [("opus", "claude-opus-5-6"), ("sonnet", "claude-sonnet-5-6"), ("haiku", "claude-haiku-5-5"),
+                         ("fable", "claude-fable-5-2")]:
+        assert _model(ClaudeAgentOptions(model=alias)) == model
+    with pytest.raises(ValueError, match="ngừng"):
+        _model(ClaudeAgentOptions(model="claude-sonnet-4-5-20250929"))
+
+
+# ---------- Opus 5.6, Sonnet 5.6 ----------
+
+MODELS_5_6 = ["claude-opus-5-6", "claude-sonnet-5-6"]
+
+
+@pytest.mark.parametrize("model", MODELS_5_6)
+@pytest.mark.parametrize("extra,needle", [
+    ({"thinking": {"type": "disabled"}}, "Không tắt được"),
+    ({"thinking": {"type": "between_tools"}}, "chỉ có trên Sonnet 5.5"),
+    ({"thinking": {"type": "enabled", "budget_tokens": 2000}}, "budget_tokens"),
+    ({"tools": [TOOL], "tool_choice": {"type": "any"}}, "tool_choice"),
+    ({"temperature": 0}, "temperature"),
+    ({"messages": [{"role": "user", "content": "x"}, {"role": "assistant", "content": "{"}]}, "Prefill"),
+])
+def test_5_6_rejects_like_api(model, extra, needle):
+    with pytest.raises(ModelRuleError, match=needle):
+        check_request({"model": model, "messages": [{"role": "user", "content": "x"}], **extra})
+
+
+@pytest.mark.parametrize("model", MODELS_5_6)
+def test_5_6_defaults_to_medium_effort_and_checks_prefix(model, tmp_path):
+    s = Settings(model=model, max_tokens=512, mock=True, record=False)
+    c = ClaudeVi(settings=s, client=MockAnthropic(record_dir=tmp_path))
+    first = c.ask("x")
+    medium = c.ask("x", output_config={"effort": "medium"})
+    assert first.usage.output_tokens_details.thinking_tokens == medium.usage.output_tokens_details.thinking_tokens
+    msgs = [{"role": "user", "content": "x"}, {"role": "assistant", "content": first.content},
+            {"role": "user", "content": "y"}]
+    c.create(messages=msgs)
+    with pytest.raises(anthropic.BadRequestError, match="different conversation"):
+        c.create(messages=msgs, system="đổi system giữa chừng")
+
+
+def _optional(n):
+    return {"type": "object", "properties": {f"p{i}": {"type": ["string", "null"]} for i in range(n)},
+            "required": [], "additionalProperties": False}
+
+
+@pytest.mark.parametrize("model", MODELS_5_6)
+def test_5_6_schema_limits(model):
+    base = {"model": model, "messages": [{"role": "user", "content": "x"}]}
+    check_request({**base, "output_config": {"format": {"type": "json_schema", "schema": _optional(30)}}})
+    check_request({**base, "tools": [{**TOOL, "name": f"t{i}"} for i in range(256)]})
+    with pytest.raises(ModelRuleError, match="Tối đa 256"):
+        check_request({**base, "tools": [{**TOOL, "name": f"t{i}"} for i in range(257)]})
+
+
+def test_nonstandard_schema_keywords_by_model():
+    schema = {"type": "object", "properties": {"nullable": {"type": "string"},          # tên thuộc tính, không phải từ khoá
+                                               "a": {"type": "string", "nullable": True, "x-order": 1}},
+              "required": ["nullable", "a"], "additionalProperties": False}
+    fmt = {"output_config": {"format": {"type": "json_schema", "schema": schema}},
+           "messages": [{"role": "user", "content": "x"}]}
+    check_request({"model": "claude-haiku-5-5", **fmt})                                 # model 5.5 vẫn nhận
+    for model in MODELS_5_6:
+        with pytest.raises(ModelRuleError, match="nullable, x-order"):
+            check_request({"model": model, **fmt})
+        del_kw = {**schema, "properties": {**schema["properties"], "a": {"type": ["string", "null"]}}}
+        check_request({"model": model, "messages": fmt["messages"],
+                       "output_config": {"format": {"type": "json_schema", "schema": del_kw}}})
 
 
 # ---------- search_result (RAG) ----------

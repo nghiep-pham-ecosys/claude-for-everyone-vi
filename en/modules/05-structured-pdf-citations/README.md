@@ -92,6 +92,12 @@ Structured outputs compile the schema into a grammar that forces the output. The
 | Optional parameters (not in `required`) | 24 |
 | Parameters that use a union (`anyOf`, or a `type` that is a list such as `["string", "null"]`) | 16 |
 
+The table above is for models up to 5.5, which includes this repo's default model. Opus 5.6 and Sonnet 5.6 differ in three ways:
+
+- only one explicit limit is left: 256 strict tools;
+- keywords outside JSON Schema (OpenAPI's `nullable`, `x-...`) return 400. Replace `nullable` with `"type": ["string", "null"]`;
+- `stop_reason` has a new value, `schema_enforcement_failed`, for output that does not match the schema. Discard that response.
+
 If you go over other, hidden limits, you get a 400 "Schema is too complex for compilation". Ways to cut it down, in order: set strict only on the tools that really need it; move parameters into `required` when they have a sensible default; flatten nested objects; split into several requests.
 
 Note: in Pydantic, `ghi_chu: str | None = None` ("ghi chu" = note) is optional **and** a union, so it counts toward both limits. `claude_vi` counts these two numbers and stops the request before it is sent.
@@ -188,7 +194,7 @@ How to check each kind is in exercise 2. The more important point: **a citation 
 - **Turning on citations and `output_config.format` at the same time** → 400.
 - **Sending `model_json_schema()` straight to the API** → 400, because it still has `minimum` and lacks `additionalProperties`. Use `transform_schema`.
 - **Using `transform_schema` and then forgetting to check the constraints.** The API no longer guarantees `ge`/`le`.
-- **Many `str | None` fields** across many strict tools, which together go over 24 optional or 16 union parameters.
+- **Many `str | None` fields** across many strict tools, which together go over 24 optional or 16 union parameters (models up to 5.5).
 - **Mixing up the index conventions:** pages count from 1, characters and blocks count from 0; the end is always excluded.
 - **Trusting a page number the model wrote in its text** instead of the citation's `start_page_number`.
 - **Turning on citations for some documents and not for others.**
@@ -203,7 +209,7 @@ How to check each kind is in exercise 2. The more important point: **a citation 
 |---|---|
 | Prefill `{` to force JSON | 400. Use `output_config.format` |
 | `output_format` (beta, needs a beta header) | `output_config.format`, no header needed. Python SDK ≥1.0 raises `TypeError` if you pass `output_format={...}` to `client.beta.messages.create()` |
-| Force JSON through tool use with `tool_choice` `tool` | 400 on Opus 5.5, Sonnet 5.5, Fable 5.1. Use structured outputs |
+| Force JSON through tool use with `tool_choice` `tool` | 400 on Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Use structured outputs |
 | Ask the model to write "(page 3)" in its answer | Citations return a location the API computes, and `cited_text` costs no output tokens |
 | A request is at most 32 MB | 128 MB on the Claude API (since 2026-10-28) |
 

@@ -11,7 +11,7 @@
 **B.** `transform_schema` bỏ `minimum` khỏi schema vì API không hỗ trợ, và chép nó vào description. Đọc kết quả bằng `PhepDo.model_validate_json` để kiểm lại.
 </details>
 
-**2.** Một request có `output_config.format` với 10 trường optional, và 3 tool `strict: true`, mỗi tool 5 trường optional. Chuyện gì xảy ra?
+**2.** Trên Haiku 5.5, một request có `output_config.format` với 10 trường optional, và 3 tool `strict: true`, mỗi tool 5 trường optional. Chuyện gì xảy ra?
 
 - A. Chạy bình thường vì mỗi schema đều dưới 24
 - B. Lỗi 400 vì tổng 25 trường optional vượt giới hạn 24 tính gộp

@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from .config import load_models
+from .config import is_retired, load_models
 from .mock import _KY_TU_MOI_TOKEN, _TEXT_TOKENS, _THINKING_BY_EFFORT, schema_instance
 
 __version__ = "0.0.0-mock"
@@ -237,6 +237,8 @@ def _model(options: ClaudeAgentOptions) -> str:
     cfg = load_models()
     ten = options.model or cfg["default_model"]
     if ten in cfg["models"]:
+        if is_retired(cfg["models"][ten]):
+            raise ValueError(f"Model '{ten}' đã ngừng hoạt động. Dùng một model active trong config/models.yaml.")
         return ten
     for m, e in cfg["models"].items():
         if e.get("status") == "active" and f"-{ten}-" in m:

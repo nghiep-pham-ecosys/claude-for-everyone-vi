@@ -3,7 +3,7 @@
 Script 04 always searches first, then asks. Here Claude decides whether it needs to search, which keywords
 to use, and whether to search again. The tool returns a list of search_result blocks; when nothing is found
 it returns a text block that says so, instead of raising an error. tool_choice stays "auto"
-(any/tool return 400 on Opus/Sonnet 5.5 and Fable 5.x).
+(any/tool return 400 on Opus/Sonnet 5.5/5.6 and Fable 5.1/5.2).
 
 Run:  CLAUDE_MOCK=1 uv run python en/modules/04-rag/python/05_rag_tool.py
 """

@@ -8,14 +8,15 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .config import load_models
+from .config import is_retired, load_models
 
 SAMPLING_PARAMS = ("temperature", "top_p", "top_k")
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 # Từ khoá JSON Schema mà structured outputs / strict tool use không hỗ trợ (docs Structured outputs, kiểm 2026-10-24)
 TOOL_NAME = re.compile(r"^[a-zA-Z0-9_-]{1,128}$")  # docs Define tools, kiểm 2026-10-24
+# Giới hạn mặc định (model 5.5 trở về trước), tính GỘP trên mọi schema strict của một request. Model mới hơn khai báo
+# giới hạn riêng trong rules của config/models.yaml (docs Structured outputs, kiểm 2026-12-28)
 MAX_STRICT_TOOLS = 20
-# Giới hạn độ phức tạp, tính GỘP trên mọi schema strict của một request (docs Structured outputs, kiểm 2026-11-09)
 MAX_OPTIONAL_PARAMS = 24
 MAX_UNION_PARAMS = 16
 # Regex trong "pattern": không hỗ trợ backreference, lookahead/lookbehind, \b \B (docs Structured outputs)
@@ -37,9 +38,11 @@ def check_request(params: dict[str, Any]) -> None:
             "Thêm vào allowlist hoặc dùng CLAUDE_MODEL hợp lệ."
         )
     entry = cfg[model]
-    status = entry.get("status")
-    if status == "retired":
-        raise ModelRuleError(f"'{model}' đã ngừng hoạt động ({entry.get('retired_on')}).")
+    if is_retired(entry):
+        raise ModelRuleError(
+            f"'{model}' đã ngừng hoạt động ({entry.get('retired_on') or entry.get('retire_on')}); "
+            "API trả 404 not_found_error. Dùng một model active trong config/models.yaml."
+        )
 
     rules = entry.get("rules", {})
     errors: list[str] = []
@@ -89,7 +92,9 @@ def check_request(params: dict[str, Any]) -> None:
         )
 
     errors += tool_errors(params)
-    errors += complexity_errors(params)
+    errors += complexity_errors(params, rules)
+    if not rules.get("nonstandard_schema_keywords_allowed", True):
+        errors += nonstandard_keyword_errors(params, model)
     if fmt is not None and _citations_enabled(params):
         errors.append(
             "Citations và structured outputs không dùng chung được (docs Citations). "
@@ -228,26 +233,59 @@ def count_params(schema: Any) -> tuple[int, int]:
     return optional, union
 
 
-def complexity_errors(params: dict[str, Any]) -> list[str]:
-    """Giới hạn gộp trên output_config.format và mọi tool strict trong cùng request."""
+def _strict_schemas(params: dict[str, Any]) -> list[dict[str, Any]]:
+    """Schema của output_config.format và của mọi tool strict trong request."""
     schemas = []
     fmt = (params.get("output_config") or {}).get("format") or {}
     if isinstance(fmt.get("schema"), dict):
         schemas.append(fmt["schema"])
-    schemas += [t["input_schema"] for t in params.get("tools") or [] if t.get("strict") and "input_schema" in t]
-    if not schemas:
+    return schemas + [t["input_schema"] for t in params.get("tools") or [] if t.get("strict") and "input_schema" in t]
+
+
+def nonstandard_keywords(schema: Any) -> set[str]:
+    """Từ khoá ngoài JSON Schema mà docs nêu ví dụ: nullable (OpenAPI) và x-... Thuộc tính trùng tên không tính."""
+    if not isinstance(schema, dict):
+        return set()
+    found = {k for k in schema if k == "nullable" or k.startswith("x-")}
+    children = [schema.get("items")]
+    for key in ("anyOf", "allOf"):
+        children += schema.get(key) or []
+    for key in ("properties", "$defs", "definitions"):
+        children += list((schema.get(key) or {}).values())
+    for sub in children:
+        found |= nonstandard_keywords(sub)
+    return found
+
+
+def nonstandard_keyword_errors(params: dict[str, Any], model: str) -> list[str]:
+    """Model sau 5.5 trả 400 với hầu hết từ khoá ngoài JSON Schema (docs Structured outputs schema rules,
+    kiểm 2026-12-28). Chỉ bắt các từ khoá docs nêu tên, không phải danh sách đầy đủ."""
+    found = set().union(*(nonstandard_keywords(s) for s in _strict_schemas(params)))
+    if not found:
         return []
+    return [f"Schema strict trên {model} không nhận từ khoá ngoài JSON Schema: {', '.join(sorted(found))}. "
+            'Thay nullable bằng "type": ["string", "null"]; bỏ các khoá x-...']
+
+
+def complexity_errors(params: dict[str, Any], rules: dict[str, Any]) -> list[str]:
+    """Giới hạn gộp trên output_config.format và mọi tool strict trong cùng request, theo từng model."""
+    errors = []
+    max_strict = rules.get("max_strict_tools", MAX_STRICT_TOOLS)
+    if sum(1 for t in params.get("tools") or [] if t.get("strict")) > max_strict:
+        errors.append(f"Tối đa {max_strict} tool strict trong một request")
+    schemas = _strict_schemas(params)
     optional = union = 0
     for s in schemas:
         o, u = count_params(s)
         optional, union = optional + o, union + u
-    errors = []
-    if optional > MAX_OPTIONAL_PARAMS:
-        errors.append(f"Tổng {optional} tham số optional trên các schema strict (tối đa {MAX_OPTIONAL_PARAMS}). "
+    max_optional = rules.get("max_optional_params", MAX_OPTIONAL_PARAMS)
+    max_union = rules.get("max_union_params", MAX_UNION_PARAMS)
+    if max_optional is not None and optional > max_optional:
+        errors.append(f"Tổng {optional} tham số optional trên các schema strict (tối đa {max_optional}). "
                       "Đưa bớt vào required, hoặc tách request.")
-    if union > MAX_UNION_PARAMS:
+    if max_union is not None and union > max_union:
         errors.append(f"Tổng {union} tham số dùng anyOf/mảng type trên các schema strict "
-                      f"(tối đa {MAX_UNION_PARAMS}).")
+                      f"(tối đa {max_union}).")
     return errors
 
 
@@ -324,8 +362,6 @@ def tool_errors(params: dict[str, Any]) -> list[str]:
             errors.append(f"Tool '{name}' thiếu input_schema")
         elif tool.get("strict"):
             errors += [f"tool '{name}' (strict): {e}" for e in schema_errors(tool["input_schema"], "input_schema")]
-    if sum(1 for t in tools if t.get("strict")) > MAX_STRICT_TOOLS:
-        errors.append(f"Tối đa {MAX_STRICT_TOOLS} tool strict trong một request")
 
     messages = params.get("messages") or []
     for i, msg in enumerate(messages):

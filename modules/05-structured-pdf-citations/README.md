@@ -92,6 +92,12 @@ Structured outputs biên dịch schema thành một bộ ngữ pháp ép output.
 | Tham số optional (không nằm trong `required`) | 24 |
 | Tham số dùng union (`anyOf`, hoặc `type` là mảng như `["string", "null"]`) | 16 |
 
+Bảng trên là của model 5.5 trở về trước, gồm model mặc định của repo. Opus 5.6 và Sonnet 5.6 khác ba điểm:
+
+- chỉ còn một giới hạn tường minh: 256 tool strict;
+- từ khoá ngoài JSON Schema (`nullable` của OpenAPI, `x-...`) trả 400. Thay `nullable` bằng `"type": ["string", "null"]`;
+- `stop_reason` có thêm `schema_enforcement_failed` khi kết quả không khớp schema. Bỏ response đó.
+
 Vượt các giới hạn ẩn khác thì nhận 400 "Schema is too complex for compilation". Cách giảm, theo thứ tự: chỉ đặt strict cho tool thật sự cần; đưa tham số vào `required` nếu có giá trị mặc định hợp lý; làm phẳng object lồng nhau; tách thành nhiều request.
 
 Chú ý: trong Pydantic, `ghi_chu: str | None = None` vừa là optional **vừa** là union, nên tính vào cả hai giới hạn. `claude_vi` đếm hai con số này và chặn trước khi gửi.
@@ -188,7 +194,7 @@ Cách kiểm theo từng loại nằm ở bài 2. Điều quan trọng hơn: **c
 - **Bật citations và `output_config.format` cùng lúc** → 400.
 - **Gửi `model_json_schema()` thẳng cho API** → 400 vì còn `minimum`, thiếu `additionalProperties`. Dùng `transform_schema`.
 - **Dùng `transform_schema` rồi quên kiểm ràng buộc.** API không còn đảm bảo `ge`/`le`.
-- **Nhiều trường `str | None`** trên nhiều tool strict, cộng lại vượt 24 optional hoặc 16 union.
+- **Nhiều trường `str | None`** trên nhiều tool strict, cộng lại vượt 24 optional hoặc 16 union (model 5.5 trở về trước).
 - **Nhầm quy ước chỉ số:** trang đếm từ 1, ký tự và block đếm từ 0; end luôn không tính.
 - **Tin số trang do model tự viết trong text** thay vì `start_page_number` của citation.
 - **Bật citations cho một số document, không bật cho số khác.**
@@ -203,7 +209,7 @@ Cách kiểm theo từng loại nằm ở bài 2. Điều quan trọng hơn: **c
 |---|---|
 | Prefill `{` để ép JSON | 400. Dùng `output_config.format` |
 | `output_format` (beta, cần beta header) | `output_config.format`, không cần header. Python SDK ≥1.0 ném `TypeError` nếu truyền `output_format={...}` cho `client.beta.messages.create()` |
-| Ép JSON bằng tool use với `tool_choice` `tool` | 400 trên Opus 5.5, Sonnet 5.5, Fable 5.1. Dùng structured outputs |
+| Ép JSON bằng tool use với `tool_choice` `tool` | 400 trên Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2. Dùng structured outputs |
 | Xin model tự ghi "(trang 3)" vào câu trả lời | Citations trả vị trí do API tính, `cited_text` không tốn output token |
 | Request tối đa 32 MB | 128 MB trên Claude API (từ 28/10/2026) |
 

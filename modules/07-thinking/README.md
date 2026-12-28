@@ -69,7 +69,7 @@ Ba điều cần biết về `"summarized"`:
 
 1. **Đó là tóm tắt, không phải suy nghĩ gốc.** Một model khác viết bản tóm tắt. Không có cài đặt nào trả về chuỗi suy nghĩ gốc.
 2. **Tiền không đổi.** Bạn trả cho toàn bộ token thinking gốc, không phải số token của bản tóm tắt. Số token bạn thấy không khớp `output_tokens`.
-3. **Muốn xem lý luận thì đọc block thinking**, đừng xin "giải thích từng bước suy nghĩ" trong câu trả lời. Trên Fable 5.x, Opus 5.5, Sonnet 5.5, yêu cầu kiểu đó có thể bị từ chối với `stop_details.category: "reasoning_extraction"`.
+3. **Muốn xem lý luận thì đọc block thinking**, đừng xin "giải thích từng bước suy nghĩ" trong câu trả lời. Trên Fable 5.x, Opus 5.5/5.6, Sonnet 5.5/5.6, yêu cầu kiểu đó có thể bị từ chối với `stop_details.category: "reasoning_extraction"`.
 
 `"omitted"` không rẻ hơn. Lợi ích của nó là tốc độ: khi stream, server bỏ qua phần chữ thinking nên chữ của câu trả lời tới sớm hơn.
 
@@ -79,13 +79,14 @@ Ba điều cần biết về `"summarized"`:
 
 ## 3. Giảm hoặc tắt thinking
 
-Không có lệnh tắt chung. Mỗi model một luật (docs Thinking, kiểm 09/11/2026):
+Không có lệnh tắt chung. Mỗi model một luật (docs Thinking, kiểm 28/12/2026):
 
 | Model | `"disabled"` | `"between_tools"` | Cách giảm thinking |
 |---|---|---|---|
 | Haiku 5.5 | Được, ở effort `high` trở xuống | 400 | `disabled`, hoặc effort thấp |
 | Sonnet 5.5 | 400 | Được, ở effort `high` trở xuống | `between_tools` tắt phần nghĩ đầu lượt |
-| Opus 5.5 | 400 | 400 | Chỉ effort |
+| Sonnet 5.6 | 400 | 400 | Chỉ effort |
+| Opus 5.5, Opus 5.6 | 400 | 400 | Chỉ effort |
 | Fable 5.1, Fable 5.2 | 400 | 400 | Chỉ effort |
 
 Mọi model 5.x: `thinking: {"type": "enabled", "budget_tokens": N}` (extended thinking kiểu cũ) trả 400.
@@ -111,7 +112,7 @@ Hai núm vặn, hai việc khác nhau:
 | Tác động | Mọi token output: thinking, độ dài text, số lần gọi tool | Tổng thinking + text của lượt này |
 | Khi nào dùng | Muốn rẻ/nhanh hơn trên cả loạt request | Muốn chắc chắn không vượt một mức chi |
 
-Mặc định: `medium` trên Haiku 5.5 và Opus 5.5; `high` trên Sonnet 5.5, Fable 5.1, Fable 5.2. Đặt effort bằng mặc định cho kết quả y như không đặt.
+Mặc định: `medium` trên Haiku 5.5, Opus 5.5, Opus 5.6 và Sonnet 5.6; `high` trên Sonnet 5.5, Fable 5.1, Fable 5.2. Đặt effort bằng mặc định cho kết quả y như không đặt.
 
 Thứ tự gỡ rối khi chi phí cao hoặc câu trả lời bị cắt:
 
@@ -135,13 +136,15 @@ Quy tắc từ docs:
 - **Được phép:** ngoài tool use, bỏ thinking của các lượt cũ.
 - **Không đổi cấu hình thinking giữa một lượt** (giữa `tool_use` và `tool_result`). API không báo lỗi mà lặng lẽ tắt thinking cho request đó. Đổi giữa các lượt thì được.
 
-Với adaptive thinking (mọi model 5.x trong repo), Claude có thể suy nghĩ **giữa** các lần gọi tool (interleaved thinking), không cần beta header, nên block thinking có thể xuất hiện ở nhiều chỗ trong một lượt. Fable 5.x, Opus 5.5 và Sonnet 5.5 còn có thể viết một ghi chú tiến độ ngắn trước mỗi lần gọi tool, dưới dạng một block thinking riêng.
+Với adaptive thinking (mọi model 5.x trong repo), Claude có thể suy nghĩ **giữa** các lần gọi tool (interleaved thinking), không cần beta header, nên block thinking có thể xuất hiện ở nhiều chỗ trong một lượt. Fable 5.x, Opus 5.5/5.6 và Sonnet 5.5/5.6 còn có thể viết một ghi chú tiến độ ngắn trước mỗi lần gọi tool, dưới dạng một block thinking riêng.
 
-Trên Haiku 5.5, Sonnet 5.5, Opus 5.5 và Fable 5.x, block thinking của các lượt trước được **giữ lại** trong context. Chúng tính là input token như phần lịch sử còn lại. Hội thoại dài sẽ tích luỹ thinking; đếm token (module 06) cho đúng.
+Trên Haiku 5.5, Sonnet 5.5/5.6, Opus 5.5/5.6 và Fable 5.x, block thinking của các lượt trước được **giữ lại** trong context. Chúng tính là input token như phần lịch sử còn lại. Hội thoại dài sẽ tích luỹ thinking; đếm token (module 06) cho đúng.
 
 ## 6. Stream thinking
 
 Block thinking stream bằng các `thinking_delta`, rồi đúng một `signature_delta` ngay trước `content_block_stop`. Sau đó mới tới text. Với `"omitted"`, mỗi block thinking chỉ có một `thinking_delta` rỗng rồi chữ ký.
+
+Trên Opus 5.6 và Sonnet 5.6, bản tóm tắt (`"summarized"`) chỉ tới **sau khi** block đó nghĩ xong, không chảy dần trong lúc nghĩ. Giao diện cần một dấu hiệu chờ khác.
 
 Đừng tự nối delta để dựng lại block. Dùng `s.get_final_message()`: nó ghép thinking và chữ ký đúng cách, và kết quả gửi lại được ngay. Xem [`04_stream_thinking.py`](python/04_stream_thinking.py).
 
@@ -149,7 +152,7 @@ Block thinking stream bằng các `thinking_delta`, rồi đúng một `signatur
 
 Đây là thay đổi dễ làm hỏng code cũ nhất.
 
-Trên Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1 và Fable 5.2, một block thinking chỉ hợp lệ khi **mọi thứ gửi trước nó không đổi** ở các request sau. API gọi đây là *prefix check*. Phần được kiểm gồm ba thứ:
+Trên Haiku 5.5, Sonnet 5.5/5.6, Opus 5.5/5.6 và Fable 5.1/5.2, một block thinking chỉ hợp lệ khi **mọi thứ gửi trước nó không đổi** ở các request sau. API gọi đây là *prefix check*. Phần được kiểm gồm ba thứ:
 
 - tham số `system`;
 - danh sách `tools`;
@@ -157,7 +160,7 @@ Trên Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1 và Fable 5.2, một block thin
 
 `effort`, `max_tokens`, `output_config`, `tool_choice` không thuộc phần được kiểm. Các block thinking cũ hơn cũng không: bỏ các block cũ nhất (từ đầu lịch sử) được phép, bỏ một block ở giữa thì các block sau nó hỏng.
 
-Khi kiểm không qua: tài khoản tạo từ 31/8/2026 nhận lỗi 400 (`Invalid signature in thinking block. The block is bound to a different conversation...`) trên mọi model kể trên. Tài khoản cũ hơn chỉ bị 400 trên Fable 5.2 (và Mythos 5.1/5.2); trên các model còn lại block lệch vẫn tới model mà không báo lỗi. Vì vậy **chạy không lỗi trên key của bạn không chứng minh code đúng**: người dùng code của bạn bằng tài khoản mới sẽ bị 400. Mock của repo luôn hành xử như tài khoản mới.
+Khi kiểm không qua: tài khoản tạo từ 31/8/2026 nhận lỗi 400 (`Invalid signature in thinking block. The block is bound to a different conversation...`) trên mọi model kể trên. Tài khoản cũ hơn chỉ bị 400 trên Fable 5.2, Opus 5.6 và Sonnet 5.6 (và Mythos 5.1/5.2); trên các model còn lại block lệch vẫn tới model mà không báo lỗi. Vì vậy **chạy không lỗi trên key của bạn không chứng minh code đúng**: người dùng code của bạn bằng tài khoản mới sẽ bị 400. Mock của repo luôn hành xử như tài khoản mới.
 
 Những việc làm hỏng prefix, và cách thay:
 
@@ -198,7 +201,7 @@ Không đặt dữ liệu từ bên ngoài (kết quả tool, tài liệu, nội
 - **Lọc `type == "thinking"` khi gửi lại** → rơi `redacted_thinking`, vòng tool lỗi 400.
 - **Sửa text của block thinking đã tóm tắt** trước khi gửi lại → 400.
 - **Đổi cấu hình thinking giữa `tool_use` và `tool_result`** → thinking bị tắt lặng lẽ.
-- **Chèn ngày giờ vào `system` mỗi lượt** → prefix check 400 trên tài khoản mới.
+- **Chèn ngày giờ vào `system` mỗi lượt** → prefix check 400 trên tài khoản mới; trên Fable 5.2, Opus 5.6 và Sonnet 5.6 thì trên mọi tài khoản.
 - **Tin rằng code đúng vì key của mình không lỗi.** Tài khoản cũ được nới lỏng.
 
 ## Điều gì đã thay đổi ở model 5.x
@@ -207,11 +210,11 @@ Không đặt dữ liệu từ bên ngoài (kết quả tool, tài liệu, nội
 |---|---|
 | Thinking tắt mặc định, bật bằng `{"type": "enabled", "budget_tokens": N}` | Adaptive thinking bật sẵn; `budget_tokens` trả 400; điều khiển bằng `effort` |
 | Thinking trả về dạng tóm tắt (`display` mặc định `"summarized"`) | Mặc định `"omitted"`: block có mặt nhưng trường `thinking` rỗng |
-| Tắt bằng `{"type": "disabled"}` trên mọi model | Chỉ Haiku 5.5 (effort ≤ `high`); Sonnet 5.5 dùng `between_tools`; Opus 5.5, Fable 5.x không tắt được |
+| Tắt bằng `{"type": "disabled"}` trên mọi model | Chỉ Haiku 5.5 (effort ≤ `high`); Sonnet 5.5 dùng `between_tools`; Opus 5.5/5.6, Sonnet 5.6, Fable 5.x không tắt được |
 | Interleaved thinking cần beta header | Tự động với adaptive thinking |
-| Thinking của lượt cũ bị bỏ khỏi context | Haiku/Sonnet/Opus 5.5 và Fable 5.x giữ lại, tính là input token |
+| Thinking của lượt cũ bị bỏ khỏi context | Haiku 5.5, Sonnet/Opus 5.5/5.6 và Fable 5.x giữ lại, tính là input token |
 | Sửa `system` giữa hội thoại là chuyện bình thường | Làm hỏng block thinking (prefix check); dùng message `system` giữa hội thoại |
-| Thinking dùng được ở mọi tài khoản | Block của Sonnet 5.5, Haiku 5.5, Fable 5.2 chỉ dùng được trong tài khoản đã tạo ra nó |
+| Thinking dùng được ở mọi tài khoản | Block của Sonnet 5.5/5.6, Haiku 5.5, Opus 5.6, Fable 5.2 chỉ dùng được trong tài khoản đã tạo ra nó |
 
 ## Bài tập
 

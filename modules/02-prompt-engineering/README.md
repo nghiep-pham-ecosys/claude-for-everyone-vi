@@ -117,7 +117,7 @@ Các cách khác để bỏ prefill, theo docs:
 `temperature`, `top_p`, `top_k` đã bị bỏ. Núm vặn mới là `output_config.effort`: `low`, `medium`, `high`, `xhigh`, `max`.
 
 - Effort tác động lên **mọi** token output: độ dài, số lần gọi tool, và độ sâu thinking.
-- Mặc định: `medium` trên Haiku 5.5 và Opus 5.5; `high` trên Sonnet 5.5 và Fable 5.1.
+- Mặc định: `medium` trên Haiku 5.5, Opus 5.5/5.6 và Sonnet 5.6; `high` trên Sonnet 5.5 và Fable 5.1/5.2.
 - `low` hợp với việc đơn giản, cần nhanh, số lượng lớn. `high` hợp với việc cần làm đúng chỉ dẫn chặt chẽ. Chỉ dùng `xhigh`/`max` khi đo thấy chất lượng tăng thật.
 - Effort là **tín hiệu hành vi**, không phải ngân sách token cứng. `max_tokens` mới là trần cứng.
 - `"adaptive"` là chế độ thinking, **không** phải mức effort.

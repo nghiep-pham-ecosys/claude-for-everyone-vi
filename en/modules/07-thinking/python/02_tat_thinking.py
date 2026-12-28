@@ -3,7 +3,7 @@
 There is no single "turn off thinking" switch for every 5.x model:
 - Haiku 5.5:   {"type": "disabled"}, only at effort high or lower.
 - Sonnet 5.5:  {"type": "between_tools"} turns off the thinking at the start of the turn; "disabled" returns 400.
-- Opus 5.5, Fable 5.1, Fable 5.2: cannot be turned off. The only knob is effort.
+- Opus 5.5/5.6, Sonnet 5.6, Fable 5.1/5.2: cannot be turned off. The only knob is effort.
 
 Part 1 only checks the rules on your machine (claude_vi reads config/models.yaml) and sends no request.
 Part 2 sends one request with the default model.

@@ -2,7 +2,8 @@
 
 Một block thinking chỉ hợp lệ khi mọi thứ gửi TRƯỚC nó không đổi: system, tools, và các message trước.
 Sửa system giữa chừng (thêm ngày tháng, đổi chế độ...) làm block thinking của các lượt sau hỏng.
-Trên Haiku/Sonnet/Opus 5.5 và Fable 5.1/5.2, tài khoản tạo từ 31/8/2026 nhận lỗi 400.
+Tài khoản tạo từ 31/8/2026 nhận lỗi 400 trên Haiku 5.5, Sonnet/Opus 5.5/5.6 và Fable 5.1/5.2;
+tài khoản cũ hơn cũng nhận 400 trên Fable 5.2, Opus 5.6 và Sonnet 5.6.
 
 Cách đúng: giữ system cố định, thêm chỉ dẫn mới bằng một message role "system" đặt sau lượt user.
 

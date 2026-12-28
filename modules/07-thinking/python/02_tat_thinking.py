@@ -3,7 +3,7 @@
 Không có một câu lệnh "tắt thinking" chung cho mọi model 5.x:
 - Haiku 5.5:   {"type": "disabled"}, chỉ ở effort high trở xuống.
 - Sonnet 5.5:  {"type": "between_tools"} tắt phần suy nghĩ đầu lượt; "disabled" trả 400.
-- Opus 5.5, Fable 5.1, Fable 5.2: không tắt được. Núm vặn duy nhất là effort.
+- Opus 5.5/5.6, Sonnet 5.6, Fable 5.1/5.2: không tắt được. Núm vặn duy nhất là effort.
 
 Phần 1 chỉ kiểm luật tại máy (claude_vi đọc config/models.yaml), không gửi request nào.
 Phần 2 gửi một request với model mặc định.
