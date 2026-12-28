@@ -1,4 +1,9 @@
 .env
+
+# cấu hình Claude Code của riêng từng người
+.claude/settings.local.json
+CLAUDE.local.md
+
 .venv/
 __pycache__/
 .pytest_cache/

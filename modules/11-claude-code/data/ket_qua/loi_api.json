@@ -1,0 +1,14 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": true,
+  "duration_ms": 8200,
+  "duration_api_ms": 7600,
+  "num_turns": 1,
+  "session_id": "phien-mau-02",
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0,
+  "permission_denials": [],
+  "result": "Lỗi API mẫu: vượt giới hạn tốc độ",
+  "api_error_status": 429
+}

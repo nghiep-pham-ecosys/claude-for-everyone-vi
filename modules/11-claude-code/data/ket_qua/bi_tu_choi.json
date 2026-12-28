@@ -1,0 +1,21 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 8200,
+  "duration_api_ms": 7600,
+  "num_turns": 2,
+  "session_id": "phien-mau-02",
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0021,
+  "permission_denials": [
+    {
+      "tool_name": "mcp__ptn__ghi_nhat_ky",
+      "tool_use_id": "toolu_mau_03",
+      "tool_input": {
+        "noi_dung": "Lò đạt 1001 độ C"
+      }
+    }
+  ],
+  "result": "Tôi chưa ghi được nhật ký vì không có quyền."
+}
