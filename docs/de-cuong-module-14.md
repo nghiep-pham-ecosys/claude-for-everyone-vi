@@ -1,6 +1,6 @@
 # Đề cương module 14 · Đưa ứng dụng Claude vào vận hành
 
-> **Trạng thái (2026-12-28):** chờ duyệt. Đây là đề xuất, chưa có nội dung module. Issue #15.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #15.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 01, 03, 05, 06, 08; nên học 13 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 
@@ -107,17 +107,24 @@ Kèm `solutions/`, `tests/test_module14.py`, `quiz.md` (10 câu) và `references
 
 ## Kế hoạch mock mode
 
-**Đã có:** `errors=[400, 404, 429, 500, 529]`, batch, `usage`, tool nhiều bước, `mock.da_gui`. Mock ném lỗi ngay và không mô phỏng retry của SDK, nên bài 2 dùng transport giả.
+**Đã có:** `errors=[...]`, batch, `usage`, tool nhiều bước, `mock.da_gui`. Mock ném lỗi ngay và không mô phỏng retry của SDK, nên bài 2 dùng transport giả.
 
-**Phần mock còn thiếu**
+**Phần mock còn thiếu:** đã bổ sung cả năm mục ngày 28/12/2026 (issue #22), test ở `tests/test_kich_ban.py`.
 
-| # | Thiếu | Đề xuất |
+| # | Đã thiếu | Nay có |
 |---|---|---|
-| 1 | Mã 401, 403, 413, 504: hiện mock văng `KeyError` | Thêm vào `errors`; mã lạ báo lỗi dễ hiểu |
-| 2 | `errors` chỉ nhận số, không đặt được `error_code` hay bỏ `retry-after` | Nhận thêm dict, ví dụ `{"status": 429, "error_code": "..."}` |
-| 3 | Timeout và mất kết nối | Nhận `"timeout"` và `"connection"` trong `errors` |
-| 4 | `stop_reason: "refusal"` kèm `stop_details` | Thêm tuỳ chọn; module 13 cũng cần |
-| 5 | Kết quả sàng lọc theo ý muốn | Dùng `tra_loi=[...]` đề xuất ở module 13 |
+| 1 | Mã 401, 403, 413, 504: hiện mock văng `KeyError` | Có trong `errors`, cùng 402 và 409; mã lạ báo `MockScriptError` lúc tạo client |
+| 2 | `errors` chỉ nhận số, không đặt được `error_code` hay bỏ `retry-after` | Nhận dict `{"status", "error_code", "retry_after", "message"}`; `retry_after: None` bỏ header. `enforced_spend_limit_reached` luôn không có header, như docs |
+| 3 | Timeout và mất kết nối | `"timeout"` và `"connection"` trong `errors`; ném ngay, không chờ |
+| 4 | `stop_reason: "refusal"` kèm `stop_details` | Phần tử `{"refusal": nhóm, "explanation": ..., "text": ...}` trong `tra_loi` |
+| 5 | Kết quả sàng lọc theo ý muốn | `tra_loi=[...]`. Lượt gọi tool không lấy phần tử nào, nên lời gọi sàng lọc xen giữa vòng lặp agent vẫn đúng thứ tự |
+
+**Khi viết bài, lưu ý SDK 1.17.0** (thử ngày 28/12/2026):
+
+- Chưa có `EnforcedSpendLimitReachedError` hay `e.error_code` mà docs dùng. Đọc mã từ `e.body["error"]["details"]["error_code"]`.
+- 504 ra `InternalServerError`, không phải `DeadlineExceededError`. 402 không có lớp riêng. Hãy xét `e.status_code` hoặc `e.type`.
+
+**Mock vẫn không cho thấy:** retry của SDK và thời gian chờ (bài 2 dùng transport giả); lỗi xảy ra giữa stream; header `anthropic-ratelimit-*` và `x-should-retry`; nhóm refusal `cryptanalysis` (SDK 1.17.0 chưa khai báo). `estimate_cost_usd` tính tiền mọi refusal theo `usage`, dù có loại API không thu.
 
 ## Bẫy thường gặp
 
@@ -160,6 +167,6 @@ Kèm `solutions/`, `tests/test_module14.py`, `quiz.md` (10 câu) và `references
 
 ## Sau khi duyệt
 
-- Một issue code: mock mục 1–4, kèm test.
+- Phần code (mock mục 1–5, kèm test): xong ở issue #22.
 - Một issue nội dung: viết module 14.
 - README lộ trình và `docs/pages/videos.yaml`: thêm hàng 14 cùng PR với module.

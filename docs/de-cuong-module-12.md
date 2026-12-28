@@ -1,6 +1,6 @@
 # Đề cương module 12 · Agent Skills
 
-> **Trạng thái (2026-12-28):** chờ duyệt. Đây là đề xuất, chưa có nội dung module. Issue #13.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #13.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 2,5 giờ · **Cần:** module 02, 03; nên học 09 và 11 · **Chi phí:** $0 ở mock mode; bộ kiểm `SKILL.md` không gọi Claude. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 
@@ -140,5 +140,5 @@ Mock không cho biết Claude có chọn đúng skill hay không. README phải 
 ## Sau khi duyệt
 
 - Một issue nội dung: viết module 12, skill mẫu và bộ kiểm.
-- Một PR riêng: kiểm lại và sửa dòng về `anthropics/skills` trong `NOTICE.md`.
+- Dòng về `anthropics/skills` trong `NOTICE.md`: đã kiểm lại và sửa trong PR #21 (28/12/2026).
 - README lộ trình và `docs/pages/videos.yaml`: thêm hàng 12 cùng PR với module.
