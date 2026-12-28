@@ -138,7 +138,7 @@ Kết quả của lần tìm đang chờ sẽ nằm ở response **sau**. Vì v�
 ### Giới hạn và phí
 
 - `max_uses` đếm theo **lượt**, không theo request. Các request chạy tiếp sau `pause_turn` dùng chung một hạn mức.
-- `max_uses` đếm **cả lần tìm bị lỗi**. Còn tiền thì khác: lần bị lỗi **không** tính phí. Lần tìm ra danh sách rỗng vẫn là một lần tìm, và vẫn tính phí.
+- `max_uses` đếm **cả lần tìm bị lỗi**. Còn tiền thì khác: lần bị lỗi **không** tính phí. Trang giá ghi mỗi lần tìm tính một lần, dù có bao nhiêu kết quả. Khoá học hiểu là lần ra danh sách rỗng cũng tính phí; trang không nói thẳng điều này.
 - Phí tìm web tính riêng, ngoài tiền token. Giá đọc từ `web_search_price_per_1000` trong [`config/models.yaml`](../../config/models.yaml). Với Haiku, phí này lớn hơn tiền token rất nhiều.
 - `allowed_domains` nhận `example.org` và mọi tên miền con. `docs.example.org` thì chỉ nhận đúng nhánh đó. Có thể thêm đường dẫn (`example.org/blog`). Không ghi `https://`, và không dùng cùng lúc với `blocked_domains`.
 
