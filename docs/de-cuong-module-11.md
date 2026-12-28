@@ -1,6 +1,6 @@
 # Đề cương module 11 · Claude Code
 
-> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #12.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Module đã viết: [`modules/11-claude-code/`](../modules/11-claude-code/README.md) (issue #24). Đề cương giữ lại làm hồ sơ; chỗ nào khác thì theo module, vì docs được đọc lại khi viết.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 2,5 giờ · **Cần:** module 03 và 10; nên học 09 (quyền, hook) · **Chi phí:** $0 cho mọi script, bài tập và test: không có lời gọi Claude nào. Phần tuỳ chọn "thử trong Claude Code" cần tài khoản riêng của học viên, tính theo gói hoặc theo token; giá model ở [`config/models.yaml`](../config/models.yaml).
 

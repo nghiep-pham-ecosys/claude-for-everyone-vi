@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "allow": ["mcp__ptn__tra_lich", "mcp__ptn__xem_mau"],
+    "ask": ["mcp__ptn__ghi_nhat_ky", "Bash(git push *)"],
+    "deny": ["Edit(/data/goc/**)", "Read(./.env)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/chan_so_lieu_goc.py"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

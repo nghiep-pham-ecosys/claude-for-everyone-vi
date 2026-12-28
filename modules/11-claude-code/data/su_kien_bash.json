@@ -1,0 +1,13 @@
+{
+  "session_id": "phien-mau-01",
+  "transcript_path": "/tmp/phien-mau-01.jsonl",
+  "cwd": "{{DU_AN}}",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "echo 2026-11-26T15:00,998.0 >> data/goc/lo_LN-1200.csv",
+    "description": "Thêm một dòng số liệu"
+  },
+  "tool_use_id": "toolu_mau_02"
+}

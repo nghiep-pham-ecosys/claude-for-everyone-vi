@@ -1,0 +1,13 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 8200,
+  "duration_api_ms": 7600,
+  "num_turns": 2,
+  "session_id": "phien-mau-02",
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0021,
+  "permission_denials": [],
+  "result": "Lò LN-1200 đạt cao nhất 1001 độ C lúc 11:00."
+}

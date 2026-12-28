@@ -1,0 +1,15 @@
+{
+  "session_id": "phien-mau-01",
+  "transcript_path": "/tmp/phien-mau-01.jsonl",
+  "cwd": "{{DU_AN}}",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "{{DU_AN}}/data/goc/lo_LN-1200.csv",
+    "old_string": "2026-11-26T12:00,",
+    "new_string": "2026-11-26T12:00,1000.5",
+    "replace_all": false
+  },
+  "tool_use_id": "toolu_mau_01"
+}

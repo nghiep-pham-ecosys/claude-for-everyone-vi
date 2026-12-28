@@ -1,0 +1,15 @@
+{
+  "type": "result",
+  "subtype": "error_max_turns",
+  "is_error": true,
+  "duration_ms": 8200,
+  "duration_api_ms": 7600,
+  "num_turns": 3,
+  "session_id": "phien-mau-02",
+  "stop_reason": "tool_use",
+  "total_cost_usd": 0.0064,
+  "permission_denials": [],
+  "errors": [
+    "Đã chạm số lượt tối đa (mẫu)"
+  ]
+}
