@@ -6,6 +6,7 @@ Mọi thay đổi đáng kể của repo ghi ở đây. Định dạng theo [Kee
 
 ### Thêm
 
+- Module 12 Agent Skills: 5 bài, skill mẫu `phieu-lay-mau`, bộ kiểm `SKILL.md`, script rà skill lạ, 3 bài tập và quiz.
 - Module 11 (Claude Code): 5 bài, 3 bài tập, quiz 10 câu và dự án mẫu `du_an_mau/` có `CLAUDE.md`, luật quyền, hook, `.mcp.json`. Không script nào gọi Claude.
 - `claude-opus-5-6` và `claude-sonnet-5-6` (ra mắt 21/12/2026) trong `config/models.yaml`, kèm giới hạn schema strict riêng: 256 tool strict, từ khoá ngoài JSON Schema trả 400.
 - `check_models.py` báo lỗi khi `default_model` không active.
