@@ -9,7 +9,7 @@
 - **Trong module:** skill là gì; cấu trúc thư mục và frontmatter của `SKILL.md`; nạp dần; script đi kèm; mang một skill qua Claude Code, Agent SDK và API; đọc một skill lạ trước khi dùng.
 - **Ngoài module:** viết tool (03), viết MCP server (10), `CLAUDE.md`, quyền và hook (11), phương pháp đo chất lượng (13; ở đây chỉ chuẩn bị câu thử). Không dạy đóng gói plugin. Skill dựng sẵn cho Word, Excel, PowerPoint, PDF chỉ nhắc tên, kèm link.
 
-**Ví dụ tự viết hoàn toàn.** `NOTICE.md` (kiểm 21/10/2026) ghi rằng các skill tài liệu trong `anthropics/skills` là source-available. Khi đọc lại ngày 28/12/2026, README của repo đó và `LICENSE.txt` của các skill này ghi Apache 2.0. Hai chỗ chưa khớp, cần sửa `NOTICE.md` ở một PR riêng. Dù giấy phép là gì, module này không chép skill của người khác.
+**Ví dụ tự viết hoàn toàn.** `NOTICE.md` (kiểm 28/12/2026) ghi rằng các skill tài liệu trong `anthropics/skills` dùng Apache 2.0, theo README và `LICENSE.txt` của repo đó. Dù giấy phép là gì, module này không chép skill của người khác.
 
 ## Mục tiêu
 
