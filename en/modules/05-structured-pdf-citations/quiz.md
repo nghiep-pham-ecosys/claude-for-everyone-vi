@@ -24,7 +24,7 @@ Pick one answer. The answer and the explanation are in the folded part under eac
 **B.** The limit is counted across every strict schema in the request. How to fix it: move some fields into `required`, drop strict on the tools that do not need it, or split the request.
 </details>
 
-**3.** What happens if you turn on citations and set `output_config.format` in the same request?
+**3.** What happens if you turn on citations for a document and set `output_config.format` in the same request?
 
 - A. The JSON gets an extra citations field
 - B. Error 400

@@ -254,7 +254,7 @@ Ba cách giảm chi phí, theo thứ tự nên thử:
 | Prefill lượt assistant để ép người chấm viết điểm ngay | Model từ 4.6 trở đi trả 400. Dùng structured outputs với `enum` |
 | Tìm chữ `correct` trong câu trả lời của người chấm | `enum` cho đúng tập giá trị. Model 5.5 trở về trước có thể trả khác chữ hoa, nên đổi về chữ thường rồi mới so |
 | Response lệch schema mà không có dấu hiệu gì | Model sau 5.5 có thể báo bằng `stop_reason: "schema_enforcement_failed"`: bỏ response đó |
-| `minLength`, `maxLength` trong schema bị từ chối | Docs hiện ghi API nhận hai từ khoá này nhưng **không ép**. Cần giới hạn độ dài thì kiểm trong code |
+| Đặt `minLength`, `maxLength` trong schema để giới hạn độ dài | API nhận hai từ khoá này nhưng **không ép** (module 05). Cần giới hạn độ dài thì kiểm trong code |
 
 ## Bài tập
 

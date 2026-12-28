@@ -50,7 +50,7 @@ Module 02 đã dạy `output_config.format`. Nhắc lại ba điều phải nh�
 
 - Mọi `object` cần `additionalProperties: false`.
 - Chỉ tin JSON khi `stop_reason == "end_turn"`. Với `max_tokens` JSON có thể bị cắt; với `refusal` nó có thể không khớp schema.
-- Claude có thể đổi hoa thường của giá trị `enum`. So khớp không phân biệt hoa thường.
+- Trên model 5.5 trở về trước, Claude có thể đổi hoa thường của giá trị `enum`. So khớp không phân biệt hoa thường.
 
 ### Viết schema bằng Pydantic
 
@@ -66,7 +66,7 @@ class PhepDo(BaseModel):
 schema = transform_schema(PhepDo)   # thêm additionalProperties: false, bỏ "minimum"
 ```
 
-`transform_schema` làm ba việc chính: thêm `additionalProperties: false` cho mọi object, **bỏ** các ràng buộc API không hỗ trợ (`minimum`, `maximum`, `minLength`...), và chép chúng vào `description` (ví dụ `{minimum: 0}`) để Claude vẫn đọc được.
+`transform_schema` làm ba việc chính: thêm `additionalProperties: false` cho mọi object, **bỏ** các ràng buộc API từ chối hoặc không ép (`minimum`, `maximum`, `maxItems`, `minLength`...), và chép chúng vào `description` (ví dụ `{minimum: 0}`) để Claude vẫn đọc được. SDK 1.17.0 bỏ cả `pattern`, dù API nhận regex đơn giản. Nó **không** gỡ được schema đệ quy: schema đó vẫn bị trả 400.
 
 **Vì sao vẫn phải kiểm trong code:** sau khi bỏ `minimum`, API không còn đảm bảo `gia_tri >= 0`. Nó chỉ đảm bảo `gia_tri` là số. Hãy đọc kết quả bằng `PhepDo.model_validate_json(...)`: Pydantic kiểm lại ràng buộc gốc. Nếu gửi thẳng `PhepDo.model_json_schema()`, schema còn `minimum` và thiếu `additionalProperties`, nên API trả 400 (`claude_vi` chặn trước).
 
@@ -74,13 +74,16 @@ SDK còn có `client.messages.parse(..., output_format=PhepDo)` làm cả hai b�
 
 ### Những gì schema không làm được
 
-| Không hỗ trợ | Làm thay |
-|---|---|
-| `minimum`/`maximum`, `multipleOf` | Kiểm trong code (Pydantic) |
-| `minLength`/`maxLength` | Kiểm trong code |
-| `minItems` lớn hơn 1 | Kiểm trong code |
-| Schema đệ quy | Làm phẳng cấu trúc |
-| `pattern` có backreference (`\1`), lookahead/lookbehind, `\b` | Regex đơn giản, hoặc kiểm trong code |
+| Từ khoá | API làm gì | Làm thay |
+|---|---|---|
+| `minimum`/`maximum`, `multipleOf` | Trả 400 | Kiểm trong code (Pydantic) |
+| `minItems` lớn hơn 1, `maxItems` | Trả 400 | Kiểm trong code |
+| `minLength`/`maxLength` | **Nhận nhưng không ép** | Kiểm trong code |
+| `oneOf` | Trả 400 | `anyOf` |
+| Schema đệ quy qua `$defs` | Trả 400 | Mảng phẳng, mỗi phần tử ghi tên phần tử cha |
+| `pattern` có backreference (`\1`), lookahead/lookbehind, `\b` | Trả 400 | Regex đơn giản, hoặc kiểm trong code |
+
+Dòng `minLength`/`maxLength` dễ gây nhầm nhất: request thành công nên bạn dễ tưởng độ dài đã được ép. `claude_vi` chặn các dòng trả 400. Với `minLength`/`maxLength` nó cho gửi và phát cảnh báo `SchemaWarning`. Cảnh báo không kiểm thay bạn.
 
 ### Giới hạn độ phức tạp
 
@@ -102,7 +105,7 @@ Vượt các giới hạn ẩn khác thì nhận 400 "Schema is too complex for 
 
 Chú ý: trong Pydantic, `ghi_chu: str | None = None` vừa là optional **vừa** là union, nên tính vào cả hai giới hạn. `claude_vi` đếm hai con số này và chặn trước khi gửi.
 
-Lần đầu dùng một schema, request chậm hơn vì phải biên dịch. Bản biên dịch được cache 24 giờ kể từ lần dùng cuối; đổi cấu trúc schema thì mất cache, chỉ đổi `name`/`description` thì không.
+Lần đầu dùng một schema, request chậm hơn vì phải biên dịch. Trên model 5.5 trở về trước, bản biên dịch được cache 24 giờ kể từ lần dùng cuối; đổi cấu trúc schema thì mất cache, chỉ đổi `description` thì không. Trên model sau đó, mọi thay đổi trong schema, kể cả `description`, đều làm biên dịch lại.
 
 ## 2. PDF
 
@@ -164,6 +167,8 @@ Luật cần biết:
 
 Bật citations trên bất kỳ document nào **và** có `output_config.format` thì API trả 400. Lý do: citations phải chen các block trích dẫn vào giữa text, còn structured outputs ép text thành đúng một JSON.
 
+**Tìm web thì khác.** Request có tool `web_search` và `output_config.format` vẫn chạy được, nhưng JSON **không có trích dẫn nào**. Không có lỗi để nhắc bạn. Docs ghi điều này cho model sau 5.5 và không nói rõ về Haiku 5.5. Cần nguồn thì tách hai lượt, như [module 15](../15-nghien-cuu/README.md). Khi có server tool, JSON nằm ở block `text` **cuối cùng**; `text_of` ghép mọi block, nên đừng đưa thẳng kết quả của nó vào `json.loads`.
+
 Có hai cách lấy dữ liệu có cấu trúc kèm nguồn:
 
 **Cách A: hai lượt** (capstone c2). Lượt 1 bật citations để lấy trích dẫn và vị trí. Lượt 2 gửi danh sách trích dẫn (không gửi lại PDF) kèm structured outputs, mỗi dòng JSON trỏ về id trích dẫn qua `enum`. Hợp khi cần bảng nhiều dòng, schema chặt.
@@ -191,7 +196,9 @@ Cách kiểm theo từng loại nằm ở bài 2. Điều quan trọng hơn: **c
 
 ## Bẫy thường gặp
 
-- **Bật citations và `output_config.format` cùng lúc** → 400.
+- **Bật citations trên tài liệu và `output_config.format` cùng lúc** → 400.
+- **Tìm web kèm `output_config.format`** rồi chờ trích dẫn: request chạy được, JSON không có nguồn.
+- **Đặt `maxLength` rồi tin là đã giới hạn độ dài.** API nhận nhưng không ép.
 - **Gửi `model_json_schema()` thẳng cho API** → 400 vì còn `minimum`, thiếu `additionalProperties`. Dùng `transform_schema`.
 - **Dùng `transform_schema` rồi quên kiểm ràng buộc.** API không còn đảm bảo `ge`/`le`.
 - **Nhiều trường `str | None`** trên nhiều tool strict, cộng lại vượt 24 optional hoặc 16 union (model 5.5 trở về trước).

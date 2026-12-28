@@ -100,10 +100,12 @@ data = json.loads(text_of(msg))
 Những điều cần nhớ (docs Structured outputs):
 
 - Mọi `object` phải có `additionalProperties: false`.
-- **Không** hỗ trợ `minimum`/`maximum`, `minLength`/`maxLength`, `multipleOf`, và `minItems` lớn hơn 1. Muốn ràng buộc giá trị thì kiểm trong code sau khi nhận kết quả. `claude_vi` chặn các từ khoá này trước khi gửi.
+- `minimum`/`maximum`, `multipleOf`, `maxItems`, và `minItems` lớn hơn 1 làm API trả **400**. `claude_vi` chặn các từ khoá này trước khi gửi.
+- `minLength`/`maxLength` thì API **nhận nhưng không ép**: request chạy được, chuỗi trả về vẫn có thể quá dài. `claude_vi` cho gửi và phát cảnh báo `SchemaWarning`.
+- Vì vậy, muốn ràng buộc giá trị hay độ dài thì kiểm trong code sau khi nhận kết quả.
 - Chỉ tin JSON khi `stop_reason == "end_turn"`. Với `max_tokens` JSON có thể bị cắt; với `refusal` nó có thể không khớp schema.
-- Claude **có thể đổi hoa/thường** của giá trị `enum` (ví dụ `"Tot"` thay vì `"tot"`). So khớp không phân biệt hoa thường.
-- Trường bắt buộc đứng trước, trường tuỳ chọn đứng sau, theo thứ tự trong schema.
+- Trên model 5.5 trở về trước (gồm Haiku 5.5), Claude **có thể đổi hoa/thường** của giá trị `enum` (ví dụ `"Tot"` thay vì `"tot"`). So khớp không phân biệt hoa thường. Opus 5.6 và Sonnet 5.6 trả đúng giá trị trong `enum`.
+- Đọc trường theo tên, không theo vị trí. Khi viết schema, đặt trường tuỳ chọn **sau** các trường bắt buộc: model 5.5 trở về trước viết theo thứ tự schema và có thể bỏ sót trường tuỳ chọn đứng trước.
 
 Python SDK còn có `client.messages.parse(..., output_format=PydanticModel)`. Repo dùng schema dạng dict cho dễ thấy cái gì được gửi đi.
 
@@ -138,7 +140,7 @@ Việc nhiều bước (đọc → trích → tóm tắt → kiểm tra) thườ
 - **Thẻ XML đặt tên lung tung**, mỗi chỗ một kiểu.
 - **Prefill để ép JSON**, hoặc dùng `temperature=0` cho "ổn định". Cả hai trả 400 trên model 5.x.
 - **Tin JSON mà không kiểm `stop_reason`.**
-- **Thêm `minimum`/`maxLength` vào schema** rồi bất ngờ vì lỗi 400.
+- **Thêm `minimum` vào schema** rồi bất ngờ vì lỗi 400, hoặc thêm `maxLength` rồi tưởng API đã ép độ dài.
 - **So enum phân biệt hoa thường.**
 
 ## Điều gì đã thay đổi ở model 5.x

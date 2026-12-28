@@ -63,7 +63,9 @@ Một tool gồm `name`, `description`, `input_schema`; tuỳ chọn có `strict
 
 ### Strict tool use
 
-Thêm `"strict": true` để API **đảm bảo** `input` luôn khớp schema (đúng kiểu, đủ trường bắt buộc, `name` luôn hợp lệ). Schema strict tuân theo cùng giới hạn với structured outputs (module 02): `additionalProperties: false`, không có `minimum`/`maxLength`... Tối đa 20 tool strict trong một request (256 trên Opus 5.6 và Sonnet 5.6).
+Thêm `"strict": true` để API **đảm bảo** `input` luôn khớp schema (đúng kiểu, đủ trường bắt buộc, `name` luôn hợp lệ) khi `stop_reason` là `tool_use`. Schema strict tuân theo cùng giới hạn với structured outputs (module 02): `additionalProperties: false`, `minimum`/`maximum` trả 400, `minLength`/`maxLength` được nhận nhưng không ép. Độ dài chuỗi vì vậy phải tự kiểm trong hàm của tool. Tối đa 20 tool strict trong một request (256 trên Opus 5.6 và Sonnet 5.6).
+
+Trên Opus 5.6 và Sonnet 5.6, một lời gọi strict không khớp schema có thể bị bỏ khỏi response mà không báo lỗi. Hiếm hơn, response dừng với `stop_reason: "schema_enforcement_failed"`: bỏ response đó và không chạy tool trong nó.
 
 ## 3. Vòng lặp tool
 

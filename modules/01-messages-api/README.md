@@ -144,16 +144,17 @@ Lưu ý: `usage` trong `message_delta` là số **cộng dồn**, không phải 
 | 401 / 403 | Key sai / không có quyền | Không |
 | 404 | Sai đường dẫn hoặc ID | Không |
 | 413 | Request quá lớn (Messages API trên Claude API: 128 MB từ 28/10/2026, trước đó 32 MB) | Không |
-| 429 | `rate_limit_error` — vượt rate limit | Có, theo `retry-after` |
+| 429 | `rate_limit_error` không kèm `error_code` — vượt rate limit | Có, theo `retry-after` |
 | 429 | `rate_limit_error` với `error.details.error_code = "enforced_spend_limit_reached"` — chạm spend cap của tier | Không: không có `retry-after`, thử lại vẫn lỗi tới đầu tháng sau |
-| 500 | `api_error` — lỗi nội bộ | Có, với backoff |
+| 429 | `rate_limit_error` với `error_code` khác | Tuỳ mã: xem bảng ở [module 14, bài 1](../14-production/README.md) |
+| 500 | `api_error` — lỗi nội bộ | Có, với backoff, trừ khi header `x-should-retry` là `false` |
 | 504 | `timeout_error` | Dùng streaming cho request dài |
 | 529 | `overloaded_error` — API quá tải chung | Có, với backoff |
 
 Ba điều cần nhớ:
 
-1. **SDK đã tự thử lại** lỗi kết nối, 429 và 5xx — 2 lần, exponential backoff, tôn trọng header `retry-after`. Muốn đổi thì dùng `Anthropic(max_retries=...)`. Đừng bọc thêm vòng retry của riêng bạn bên ngoài, sẽ nhân số lần thử lên.
-2. Bắt exception có kiểu (`anthropic.RateLimitError`, `anthropic.OverloadedError`, `anthropic.BadRequestError`...), không so chuỗi thông báo.
+1. **SDK đã tự thử lại** lỗi kết nối, hết giờ, 408, 409, 429 và 5xx — 2 lần, exponential backoff, tôn trọng header `retry-after`. Nếu response có header `x-should-retry` thì SDK làm theo header đó, bất kể mã HTTP. Muốn đổi thì dùng `Anthropic(max_retries=...)`. Đừng bọc thêm vòng retry của riêng bạn bên ngoài, sẽ nhân số lần thử lên.
+2. Bắt exception có kiểu (`anthropic.RateLimitError`, `anthropic.OverloadedError`, `anthropic.BadRequestError`...), không so chuỗi thông báo. Tên lớp của 413 và 504 ở SDK 1.17.0 (bản repo dùng) khác tên trong docs, vốn viết cho SDK 2.x: xem [module 14, bài 1](../14-production/README.md).
 3. Ghi lại `e.request_id` (hoặc `msg._request_id`) — cần khi hỏi support.
 
 `claude_vi` còn chặn sẵn tại máy các request chắc chắn lỗi 400 trên model 5.x và báo bằng tiếng Việt (`ModelRuleError`), để không tốn một request.
