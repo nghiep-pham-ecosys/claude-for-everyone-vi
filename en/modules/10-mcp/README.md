@@ -205,4 +205,4 @@ The function names in the exercises stay in Vietnamese, because the same tests g
 
 ## Next
 
-Modules 11 to 15 are written in Vietnamese. Their English edition is open to community contributions. Sources for this module: [references.md](references.md).
+Next: [module 11, Claude Code](../../../modules/11-claude-code/README.md). Modules 11 to 15 are written in Vietnamese. Their English edition is open to community contributions. Sources for this module: [references.md](references.md).
