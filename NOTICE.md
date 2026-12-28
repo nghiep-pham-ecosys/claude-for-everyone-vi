@@ -34,6 +34,7 @@ Repo này không có file LICENSE ở gốc. Mỗi skill có giấy phép riêng
 | `modules/08-agents-workflows/data/99_ghi_chu_ca_dem.md` | Repo tự viết (18/11/2026): trang sổ tay hư cấu có một câu chỉ dẫn chèn vào, để minh hoạ nội dung tool không đáng tin. Mọi con số đều bịa | CC BY 4.0 |
 | `modules/11-claude-code/du_an_mau/`, `modules/11-claude-code/data/` | Repo tự viết (28/12/2026): dự án và số liệu lò nung hư cấu; JSON sự kiện hook và kết quả `claude -p` viết tay theo tên trường trong docs Claude Code. Mọi con số đều bịa | Nội dung CC BY 4.0, code MIT |
 | `modules/12-agent-skills/data/**` | Repo tự viết (28/12/2026): skill mẫu, skill cố ý sai và một skill cố ý đáng ngờ nhưng vô hại. Phòng thí nghiệm hư cấu, không chép từ `anthropics/skills` | Nội dung CC BY 4.0, script MIT |
+| `modules/13-evals/data/*` | Repo tự viết (28/12/2026): câu hỏi về sổ tay hư cấu của module 04, câu trả lời, nhãn và điểm viết tay. Không có câu nào do Claude trả lời | CC BY 4.0 |
 
 ## Nội dung đã chuyển thể
 
