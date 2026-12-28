@@ -33,6 +33,7 @@ Repo này không có file LICENSE ở gốc. Mỗi skill có giấy phép riêng
 | `modules/04-rag/data/so_tay/*.md` | Repo tự viết (09/11/2026): sổ tay hư cấu của một phòng thí nghiệm môi trường. Tên máy (MD-300), mã lỗi, mã thiết bị và mọi con số đều bịa; không dùng làm quy trình thật | CC BY 4.0 |
 | `modules/08-agents-workflows/data/99_ghi_chu_ca_dem.md` | Repo tự viết (18/11/2026): trang sổ tay hư cấu có một câu chỉ dẫn chèn vào, để minh hoạ nội dung tool không đáng tin. Mọi con số đều bịa | CC BY 4.0 |
 | `modules/11-claude-code/du_an_mau/`, `modules/11-claude-code/data/` | Repo tự viết (28/12/2026): dự án và số liệu lò nung hư cấu; JSON sự kiện hook và kết quả `claude -p` viết tay theo tên trường trong docs Claude Code. Mọi con số đều bịa | Nội dung CC BY 4.0, code MIT |
+| `modules/14-production/data/` | Repo tự viết (28/12/2026): ghi chú ca đêm hư cấu, một phần có câu chỉ dẫn chèn vào để thử lớp bảo vệ. Mọi con số đều bịa | CC BY 4.0 |
 
 ## Nội dung đã chuyển thể
 

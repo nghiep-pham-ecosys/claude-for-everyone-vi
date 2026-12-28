@@ -1,6 +1,6 @@
 # Đề cương module 14 · Đưa ứng dụng Claude vào vận hành
 
-> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #15.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Module đã viết: [`modules/14-production/`](../modules/14-production/README.md) (issue #27). Đề cương giữ lại làm hồ sơ; chỗ nào khác thì theo module, vì docs được đọc lại khi viết.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 01, 03, 05, 06, 08; nên học 13 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 
