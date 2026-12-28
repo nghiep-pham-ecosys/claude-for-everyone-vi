@@ -254,7 +254,7 @@ Two limits of this repo:
 
 - **Adding `thinking_tokens` to `output_tokens`.** Thinking is already inside `output_tokens`; adding it again counts it twice.
 - **Typing prices into code.** Prices change; read them from `config/models.yaml`.
-- **Treating `estimate_cost_usd` as the bill.** It does not yet count the `inference_geo` multiplier (1.1x when you choose to run in the US), fast mode or server tools. See the real bill in the Console.
+- **Treating `estimate_cost_usd` as the bill.** It does not yet count the `inference_geo` multiplier (1.1x when you choose to run in the US), fast mode or server tools other than web search. See the real bill in the Console.
 - **Pricing cache read tokens at the input price.** Cache reads have their own, much lower price; cache writes cost more than input.
 - **A breakpoint on a part that changes every time.** You pay for cache writes forever and never read.
 - **A prompt under the cache threshold.** No error, no cache; check `cache_creation_input_tokens` after the first call.

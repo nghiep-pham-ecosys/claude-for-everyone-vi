@@ -8,9 +8,15 @@ Mọi thay đổi đáng kể của repo ghi ở đây. Định dạng theo [Kee
 
 - `claude-opus-5-6` và `claude-sonnet-5-6` (ra mắt 21/12/2026) trong `config/models.yaml`, kèm giới hạn schema strict riêng: 256 tool strict, từ khoá ngoài JSON Schema trả 400.
 - `check_models.py` báo lỗi khi `default_model` không active.
+- Mock có kịch bản, chuẩn bị cho module 13–15: `MockAnthropic(tra_loi=[...])` (câu trả lời viết sẵn, refusal), `web=[...]` (tìm web, trích dẫn URL, `pause_turn`). Hết kịch bản thì `MockScriptError`.
+- `MockAnthropic(errors=[...])` nhận thêm mã 401, 402, 403, 409, 413, 504, `"timeout"`, `"connection"` và dict có `error_code`, `retry_after`.
+- `check_request` kiểm khai báo tool tìm web và lời gọi server tool đang chờ. Lượt assistant cuối là phản hồi `pause_turn` gửi lại thì không còn bị coi là prefill.
+- `estimate_cost_usd` cộng phí tìm web (`web_search_price_per_1000` trong `config/models.yaml`).
 
 ### Thay đổi
 
+- `count_tokens` của mock trả 400 khi request có server tool, như docs Token counting.
+- Đề cương module 11–15 đã được duyệt (28/12/2026).
 - Sonnet 4.5 ghi `retired` (30/11/2026). Model `deprecated` tới ngày `retire_on` thì `claude_vi` và `check_models.py` coi là retired. Mock Agent SDK cũng từ chối model đã retired.
 - Mock Agent SDK: alias `opus` và `sonnet` trỏ tới Opus 5.6 và Sonnet 5.6.
 - `NOTICE.md`: ghi lại giấy phép `anthropics/skills` theo từng phần và giấy phép Apache 2.0 của SDK từ bản 2.0.0.

@@ -22,7 +22,17 @@ from anthropic.types.messages import MessageBatch, MessageBatchIndividualRespons
 from pydantic import TypeAdapter
 
 from .config import load_models
-from .rules import _blocks, _field, check_request
+from .kich_ban import (
+    ERROR_TYPES,
+    SPEND_CAP,
+    MockScriptError,
+    doc_errors,
+    doc_tra_loi,
+    doc_web,
+    hop_mien,
+    lech_schema,
+)
+from .rules import WEB_SEARCH, _blocks, _field, check_request, is_server_tool, is_web_search
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 _EVENT = TypeAdapter(RawMessageStreamEvent)
@@ -147,7 +157,8 @@ def _last_user_text(params: dict[str, Any]) -> str:
     return ""
 
 
-def _default_payload(params: dict[str, Any]) -> dict[str, Any]:
+def _default_payload(params: dict[str, Any], kich_ban: str | None = None) -> dict[str, Any]:
+    """Response chữ. kich_ban: câu trả lời viết sẵn thay cho câu cố định (hay JSON tối thiểu theo schema)."""
     # Model 5.x có adaptive thinking bật mặc định: response có thể BẮT ĐẦU
     # bằng block thinking (text rỗng khi display="omitted"). Mock mô phỏng
     # đúng điều này để học viên không viết msg.content[0].text.
@@ -161,12 +172,17 @@ def _default_payload(params: dict[str, Any]) -> dict[str, Any]:
     fmt = output_config.get("format")
     text = (json.dumps(schema_instance(fmt["schema"], hint=_last_user_text(params)), ensure_ascii=False)
             if fmt else _DEFAULT_TEXT)
-    out, stop = thinking + _TEXT_TOKENS, "end_turn"
+    text_tokens = _TEXT_TOKENS
+    if kich_ban is not None:
+        if fmt:
+            _kiem_json(kich_ban, fmt["schema"])
+        text, text_tokens = kich_ban, -(-len(kich_ban) // _KY_TU_MOI_TOKEN)
+    out, stop = thinking + text_tokens, "end_turn"
     max_tokens = params.get("max_tokens", out)
     if max_tokens < out:
         # Giống API thật: thinking + text cùng tính vào max_tokens, hết trần thì cắt ngang
         keep = max(0, max_tokens - thinking)
-        text = text[: len(text) * keep // _TEXT_TOKENS]
+        text = text[: len(text) * keep // text_tokens] if text_tokens else text
         out, stop = max_tokens, "max_tokens"
     content = [{"type": "thinking", "thinking": "", "signature": "mock-signature"}] if thinking_on else []
     return {
@@ -174,7 +190,7 @@ def _default_payload(params: dict[str, Any]) -> dict[str, Any]:
         "type": "message",
         "role": "assistant",
         "model": params["model"],
-        "content": [*content, {"type": "text", "text": text}],
+        "content": [*content, {"type": "text", "text": text}] if text or kich_ban is None else content,
         "stop_reason": stop,
         "stop_sequence": None,
         "usage": {
@@ -185,23 +201,79 @@ def _default_payload(params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _api_error(status: int, message: str | None = None, error_code: str | None = None) -> anthropic.APIStatusError:
-    """Dựng đúng exception mà SDK ném khi API trả mã lỗi `status`. error_code -> error.details.error_code."""
-    kinds = {
-        400: (anthropic.BadRequestError, "invalid_request_error"),
-        404: (anthropic.NotFoundError, "not_found_error"),
-        429: (anthropic.RateLimitError, "rate_limit_error"),
-        500: (anthropic.InternalServerError, "api_error"),
-        529: (anthropic.OverloadedError, "overloaded_error"),
-    }
-    cls, err_type = kinds[status]
+def _kiem_json(text: str, schema: dict[str, Any]) -> None:
+    """Câu trả lời viết sẵn cho request có output_config.format phải là JSON khớp schema, như API thật."""
+    try:
+        loi = lech_schema(json.loads(text), schema)
+    except json.JSONDecodeError as e:
+        loi = [f"không phải JSON ({e})"]
+    if loi:
+        raise MockScriptError("tra_loi không khớp output_config.format của request:\n- " + "\n- ".join(loi))
+
+
+def _refusal_payload(params: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """Response bị từ chối: HTTP 200, stop_reason "refusal", stop_details có type, category, explanation.
+
+    Nguồn (kiểm 2026-12-28): https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback và trang con
+    reference/responses. Từ chối trước khi viết: content rỗng, output_tokens 0. Từ chối giữa chừng (có "text"):
+    content giữ phần đã viết, và phần đó có thể không khớp schema.
+    """
+    phan = item.get("text") or ""
+    khong_schema = {k: v for k, v in params.items() if k != "output_config"}
+    effort = (params.get("output_config") or {}).get("effort")
+    if effort:
+        khong_schema["output_config"] = {"effort": effort}
+    payload = _default_payload(khong_schema, phan)
+    if not phan:
+        payload["content"] = []
+        payload["usage"].update(output_tokens=0, output_tokens_details={"thinking_tokens": 0})
+    nhom = item["refusal"]
+    giai_thich = item.get("explanation", f"[MOCK] Yêu cầu bị từ chối (nhóm {nhom})." if nhom else None)
+    payload.update(stop_reason="refusal",
+                   stop_details={"type": "refusal", "category": nhom, "explanation": giai_thich})
+    return payload
+
+
+# Lớp exception theo SDK 1.17.0 (Anthropic._make_status_error): 402 không có lớp riêng, 504 là InternalServerError.
+# Test so bảng này với SDK thật chạy trên transport giả, nên nâng SDK mà lệch thì test đỏ.
+_ERROR_CLASSES: dict[int, type[anthropic.APIStatusError]] = {
+    400: anthropic.BadRequestError, 401: anthropic.AuthenticationError, 402: anthropic.APIStatusError,
+    403: anthropic.PermissionDeniedError, 404: anthropic.NotFoundError, 409: anthropic.ConflictError,
+    413: anthropic.RequestTooLargeError, 429: anthropic.RateLimitError, 500: anthropic.InternalServerError,
+    504: anthropic.InternalServerError, 529: anthropic.OverloadedError,
+}
+
+
+def _loi_kich_ban(e: Any) -> anthropic.APIError:
+    """Một phần tử của errors=[...] -> exception. Đọc lại qua doc_errors vì test có thể nối thẳng số vào _errors."""
+    e = doc_errors([e])[0]
+    if isinstance(e, dict):
+        kw = {"retry_after": e["retry_after"]} if "retry_after" in e else {}
+        return _api_error(e["status"], e.get("message"), e.get("error_code"), **kw)
+    # Không có response: docs Handle errors, "An error with no response, such as a network failure or a timeout"
+    # https://platform.claude.com/docs/en/api/handle-errors (kiểm 2026-12-28). APITimeoutError là con của
+    # APIConnectionError. Mock ném ngay, không chờ hết thời gian.
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    return anthropic.APITimeoutError(request) if e == "timeout" else anthropic.APIConnectionError(request=request)
+
+
+def _api_error(status: int, message: str | None = None, error_code: str | None = None,
+               retry_after: float | str | None = "mac_dinh") -> anthropic.APIStatusError:
+    """Dựng đúng exception mà SDK ném khi API trả mã lỗi `status`. error_code -> error.details.error_code.
+
+    Hình dạng body: https://platform.claude.com/docs/en/api/errors#error-shapes (kiểm 2026-12-28).
+    retry_after: số giây, None là không có header. Mặc định chỉ 429 có header (1 giây), trừ 429 do trần chi tiêu.
+    """
+    cls, err_type = _ERROR_CLASSES[status], ERROR_TYPES[status]
     body = {"type": "error", "error": {"type": err_type, "message": message or f"[MOCK] lỗi {status}"},
             "request_id": "req_mock"}
     if error_code:
         body["error"]["details"] = {"error_code": error_code}
     headers = {"request-id": "req_mock"}
-    if status == 429:
-        headers["retry-after"] = "1"
+    if retry_after == "mac_dinh":
+        retry_after = 1 if status == 429 and error_code != SPEND_CAP else None
+    if retry_after is not None:
+        headers["retry-after"] = str(retry_after)
     request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
     response = httpx2.Response(status, json=body, headers=headers, request=request)
     return cls(f"Error code: {status} - {body}", response=response, body=body)
@@ -210,7 +282,7 @@ def _api_error(status: int, message: str | None = None, error_code: str | None =
 def _events(msg: Message) -> Iterator[dict[str, Any]]:
     """Tách một Message hoàn chỉnh thành chuỗi event SSE theo đúng thứ tự của API."""
     start = msg.model_dump(mode="json")
-    start.update(content=[], stop_reason=None, stop_sequence=None)
+    start.update(content=[], stop_reason=None, stop_sequence=None, stop_details=None)
     start["usage"] = {"input_tokens": msg.usage.input_tokens, "output_tokens": 1}
     yield {"type": "message_start", "message": start}
     # API còn gửi event "ping"; SDK lọc bỏ trước khi trả ra nên mock cũng không có
@@ -235,17 +307,24 @@ def _events(msg: Message) -> Iterator[dict[str, Any]]:
             # không có delta: block đến nguyên vẹn trong content_block_start
             yield {"type": "content_block_start", "index": i,
                    "content_block": {"type": "redacted_thinking", "data": block.data}}
-        elif block.type == "tool_use":
+        elif block.type in ("tool_use", "server_tool_use"):
+            # docs Server tools, "Streaming server-tool events" (kiểm 2026-12-28): server_tool_use stream như tool_use
             yield {"type": "content_block_start", "index": i,
-                   "content_block": {"type": "tool_use", "id": block.id, "name": block.name, "input": {}}}
+                   "content_block": {"type": block.type, "id": block.id, "name": block.name, "input": {}}}
             yield {"type": "content_block_delta", "index": i,
                    "delta": {"type": "input_json_delta", "partial_json": json.dumps(block.input, ensure_ascii=False)}}
+        elif block.type == "web_search_tool_result":
+            # cùng mục docs: block kết quả đến trọn trong content_block_start, không có delta
+            yield {"type": "content_block_start", "index": i, "content_block": block.model_dump(mode="json")}
         else:
             raise NotImplementedError(f"Mock chưa stream được block '{block.type}'")
         yield {"type": "content_block_stop", "index": i}
-    usage = msg.usage.model_dump(mode="json", exclude_none=True, include={"output_tokens", "output_tokens_details"})
-    yield {"type": "message_delta", "delta": {"stop_reason": msg.stop_reason, "stop_sequence": msg.stop_sequence},
-           "usage": usage}
+    usage = msg.usage.model_dump(mode="json", exclude_none=True, include={
+        "output_tokens", "output_tokens_details", "server_tool_use"})
+    delta: dict[str, Any] = {"stop_reason": msg.stop_reason, "stop_sequence": msg.stop_sequence}
+    if msg.stop_details:  # docs Streaming refusals (kiểm 2026-12-28): stop_details nằm trong delta của message_delta
+        delta["stop_details"] = msg.stop_details.model_dump(mode="json")
+    yield {"type": "message_delta", "delta": delta, "usage": usage}
     yield {"type": "message_stop"}
 
 
@@ -445,11 +524,49 @@ def _prefix(params: dict[str, Any], upto: int) -> tuple[str, str, str]:
     return _digest(params.get("system")), _digest(params.get("tools") or []), _digest(msgs)
 
 
+_CITED_TEXT_MAX = 150  # docs Web search tool, "Citations": cited_text tối đa 150 ký tự (kiểm 2026-12-28)
+
+
+def _noi_dung(messages: list[dict[str, Any]]) -> list[Any]:
+    """Messages dạng so sánh được: chuỗi thành block text, bỏ cache_control (dời breakpoint không đổi nội dung)."""
+    out = []
+    for m in messages:
+        c = m.get("content")
+        c = [{"type": "text", "text": c}] if isinstance(c, str) else c or []
+        out.append({"role": m.get("role"), "content": [_bo_cache_control(b) for b in c]})
+    return out
+
+
+def _tim_trong_luot(messages: list[dict[str, Any]]) -> list[str]:
+    """Id các lần tìm web đã có trong lượt đang chạy.
+
+    docs Web search tool, "Max uses" (kiểm 2026-12-28): một lượt có thể gồm nhiều request, nối tiếp khi request gửi
+    lại response tạm dừng hoặc khi message cuối chỉ có tool_result.
+    """
+    ids: list[str] = []
+    for m in reversed(messages):
+        blocks = _blocks(m)
+        if m.get("role") == "assistant":
+            ids = [_field(b, "id") for b in blocks
+                   if _field(b, "type") == "server_tool_use" and _field(b, "name") == WEB_SEARCH] + ids
+        elif not blocks or any(_field(b, "type") != "tool_result" for b in blocks):
+            break
+    return ids
+
+
 class _MockMessages:
-    def __init__(self, record_dir: Path | None = None, errors: list[int] | None = None,
-                 redacted: bool = False, multi_step: bool = False) -> None:
+    def __init__(self, record_dir: Path | None = None, errors: list[Any] | None = None,
+                 redacted: bool = False, multi_step: bool = False, tra_loi: list[Any] | None = None,
+                 web: list[Any] | None = None) -> None:
         self._dir = record_dir or FIXTURE_DIR
-        self._errors = list(errors or [])
+        self._errors = doc_errors(errors)
+        # None = không có kịch bản (hành vi cũ); [] = kịch bản đã hết
+        self._tra_loi, self._web = doc_tra_loi(tra_loi), doc_web(web)
+        self._so_buoc = {"tra_loi": len(self._tra_loi or []), "web": len(self._web or [])}
+        # id server_tool_use -> kết quả tìm web đã phát (kèm encrypted_content, encrypted_index)
+        self._da_tim: dict[str, list[dict[str, Any]]] = {}
+        # Response pause_turn chưa được chạy tiếp
+        self._tam_dung: list[dict[str, Any]] = []
         self._redacted = redacted
         self._multi_step = multi_step
         # Một khoá cho cả lời gọi: calls, bộ đếm id và bảng chữ ký thinking là trạng thái dùng chung giữa các luồng
@@ -541,6 +658,11 @@ class _MockMessages:
                 raise _api_error(400, "thread: token counting không hỗ trợ message threads. Đếm cả hội thoại.",
                                  "thread_unsupported_request")
             params.pop("extra_headers", None)
+            # docs Token counting, "How to count message tokens" (kiểm 2026-12-28): mọi server tool trừ advisor -> 400
+            khong_dem = [t["name"] for t in params.get("tools") or [] if is_server_tool(t)]
+            if khong_dem:
+                raise _api_error(400, f"tools: count_tokens không nhận server tool ({', '.join(khong_dem)}). "
+                                      "Xem số token thật trong usage của response.")
             if "max_tokens" in params:
                 raise TypeError("count_tokens() không nhận max_tokens")  # giống SDK: không có tham số này
             check_request(params)
@@ -676,6 +798,160 @@ class _MockMessages:
         payload["stop_reason"] = "tool_use"
         return payload
 
+    def _lay(self, ten: str, kich_ban: list[Any]) -> Any:
+        """Phần tử kế tiếp của kịch bản; hết thì báo rõ, không quay về câu trả lời mặc định."""
+        if not kich_ban:
+            raise MockScriptError(
+                f"Kịch bản {ten}=[...] đã hết: có {self._so_buoc[ten]} phần tử, request thứ {self.calls} cần thêm một. "
+                f"Thêm phần tử vào {ten}, hoặc xem code có gọi thừa không.")
+        return kich_ban.pop(0)
+
+    def _payload(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Chọn response. Thứ tự: refusal theo kịch bản, gọi tool của bạn, tìm web theo kịch bản, rồi tới chữ."""
+        if self._tra_loi and isinstance(self._tra_loi[0], dict):
+            return _refusal_payload(params, self._tra_loi.pop(0))
+        cuoi = (params.get("messages") or [{}])[-1]
+        chay_tiep = cuoi.get("role") == "assistant"  # sau pause_turn: không gọi lại tool
+        tool = None if chay_tiep else self._tool_payload(params)
+        if tool and tool["stop_reason"] == "tool_use":
+            return tool
+        web_tool = next((t for t in params.get("tools") or [] if is_web_search(t)), None)
+        if web_tool and self._web is not None and (params.get("tool_choice") or {}).get("type") != "none":
+            return self._web_payload(params, web_tool)
+        text = self._lay("tra_loi", self._tra_loi) if self._tra_loi is not None else None
+        if text is not None:
+            return _default_payload(params, text)
+        return tool or _search_payload(params) or _citation_payload(params) or _default_payload(params)
+
+    def _chay_tim(self, tool: dict[str, Any], tim: dict[str, Any], tool_id: str, da_dung: int) -> dict[str, Any]:
+        """Block web_search_tool_result của một lần tìm.
+
+        Nguồn: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool (kiểm 2026-12-28), mục
+        "Response", "Errors", "Max uses", "Domain filtering". Lỗi: content là MỘT object lỗi. Không có kết quả: content
+        là danh sách rỗng. Lần tìm vượt max_uses (tính cả lần lỗi) là lỗi max_uses_exceeded, dù kịch bản có kết quả.
+        """
+        loi = tim.get("loi")
+        if tool.get("max_uses") is not None and da_dung >= tool["max_uses"]:
+            loi = "max_uses_exceeded"
+        self._da_tim[tool_id] = []
+        if loi:
+            noi_dung: Any = {"type": "web_search_tool_result_error", "error_code": loi}
+        else:
+            cho, chan = tool.get("allowed_domains"), tool.get("blocked_domains") or []
+            for r in tim["ket_qua"]:
+                if (cho and not any(hop_mien(r["url"], m) for m in cho)) or any(hop_mien(r["url"], m) for m in chan):
+                    continue
+                self._n += 1
+                self._da_tim[tool_id].append({**r, "encrypted_content": f"mock-encrypted-{self._n:03d}",
+                                              "encrypted_index": f"mock-index-{self._n:03d}"})
+            noi_dung = [{"type": "web_search_result", "url": r["url"], "title": r["title"],
+                         "encrypted_content": r["encrypted_content"], "page_age": r.get("page_age")}
+                        for r in self._da_tim[tool_id]]
+        return {"type": "web_search_tool_result", "tool_use_id": tool_id, "content": noi_dung}
+
+    def _web_payload(self, params: dict[str, Any], tool: dict[str, Any]) -> dict[str, Any]:
+        """Response có tìm web: server_tool_use, web_search_tool_result, rồi text kèm trích dẫn URL.
+
+        Nguồn (kiểm 2026-12-28): trang Web search tool (hình dạng) và
+        https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools (pause_turn, lần tìm đang chờ).
+        """
+        if tool["type"] != "web_search_20250305" and tool.get("allowed_callers") != ["direct"]:
+            raise NotImplementedError(f"Mock chưa giả lập lọc động của {tool['type']} (chạy qua code execution). "
+                                      'Dùng web_search_20250305, hoặc đặt allowed_callers=["direct"].')
+        buoc = self._lay("web", self._web)
+        trong_luot = _tim_trong_luot(params["messages"])
+        dau, content = [], []
+        for p in self._tam_dung:
+            if p["cho"] and trong_luot and p["cho"][0] == trong_luot[-1]:
+                # docs: lần tìm đang chờ chạy ở đầu request kế tiếp, response mới BẮT ĐẦU bằng block kết quả của nó
+                dau = [self._chay_tim(tool, p["cho"][1], p["cho"][0], len(trong_luot) - 1)]
+        hoi = " ".join(_last_user_text(params).split())[:100]
+        cho = None
+        for i, tim in enumerate(buoc["tim"]):
+            self._n += 1
+            tool_id = f"srvtoolu_mock_{self._n:03d}"
+            content.append({"type": "server_tool_use", "id": tool_id, "name": WEB_SEARCH,
+                            "input": {"query": tim["query"] or hoi}})
+            if buoc["tam_dung"] == "cho" and i == len(buoc["tim"]) - 1:
+                cho = (tool_id, tim)
+            else:
+                content.append(self._chay_tim(tool, tim, tool_id, len(trong_luot) + i))
+        xong = [b for b in [*dau, *content] if b["type"] == "web_search_tool_result"]
+
+        # Nguồn để trích: mọi kết quả của cả lượt, kể cả kết quả đã về trước khi tạm dừng
+        ids = dict.fromkeys([*trong_luot, *(b["tool_use_id"] for b in xong)])
+        nguon = [r for i in ids for r in self._da_tim.get(i, [])][:3]
+        co_format = bool((params.get("output_config") or {}).get("format"))
+        text = None
+        if not buoc["tam_dung"]:
+            text = self._lay("tra_loi", self._tra_loi) if self._tra_loi is not None else None
+            if text is None and not co_format and ids:  # không có lần tìm nào thì dùng câu mặc định
+                loi = [b["content"]["error_code"] for b in xong if isinstance(b["content"], dict)]
+                text = ("[MOCK] Theo kết quả tìm web:\n" if nguon else
+                        f"[MOCK] Không tìm được: công cụ tìm web báo lỗi {', '.join(loi)}." if loi else
+                        "[MOCK] Tìm web không có kết quả nào.")
+        payload = _default_payload(params, text)
+        thinking = [b for b in payload["content"] if b["type"] == "thinking"]
+        if buoc["tam_dung"]:
+            payload["stop_reason"] = "pause_turn"
+        else:
+            content += [b for b in payload["content"] if b["type"] == "text"]
+            # docs Structured outputs (kiểm 2026-12-28): dùng tìm web cùng format được, nhưng JSON không có trích dẫn
+            if not co_format and payload["stop_reason"] != "max_tokens":
+                content += [{"type": "text", "text": r["text"][:_CITED_TEXT_MAX] + "\n", "citations": [{
+                    "type": "web_search_result_location", "url": r["url"], "title": r["title"],
+                    "encrypted_index": r["encrypted_index"], "cited_text": r["text"][:_CITED_TEXT_MAX]}]}
+                    for r in nguon]
+        payload["content"] = [*dau, *thinking, *content]
+        payload["_cho"] = cho
+        # Docs không nói lần tìm lỗi có nằm trong web_search_requests không, chỉ nói không tính tiền; mock không đếm nó.
+        # web_fetch_requests: type của SDK bắt buộc có, ví dụ trong docs lược đi.
+        so_lan = sum(isinstance(b["content"], list) for b in xong)
+        if so_lan:
+            payload["usage"]["server_tool_use"] = {"web_search_requests": so_lan, "web_fetch_requests": 0}
+        # docs Pricing, "Web search tool" (kiểm 2026-12-28): kết quả tìm tính là token input
+        payload["_token_web"] = sum(-(-len(r["title"] + r["url"] + r["text"]) // _KY_TU_MOI_TOKEN)
+                                    for b in xong for r in self._da_tim[b["tool_use_id"]])
+        return payload
+
+    def _check_web_history(self, params: dict[str, Any]) -> None:
+        """Kết quả tìm web và response pause_turn phải được gửi lại nguyên vẹn (docs kiểm 2026-12-28).
+
+        - encrypted_content thiếu hoặc bị sửa -> 400 (Web search tool, "Search results"). Câu lỗi là của mock.
+        - Sau pause_turn: gửi lại nguyên response, cùng `tools`, giữ mọi response tạm dừng theo thứ tự (Server tools,
+          "The server-side loop and pause_turn"). Docs chỉ nói chắc 400 khi tool đang chờ bị thiếu, và "can return a
+          400" khi bỏ một response tạm dừng cũ. Mock trả 400 cho mọi trường hợp sai: chặt hơn API có thể làm.
+        - Gửi lại câu hỏi mà bỏ hẳn response tạm dừng: API không báo lỗi, chỉ làm lại từ đầu và tính tiền lại. Mock
+          dừng bằng MockScriptError để lỗi này không lọt qua test.
+        """
+        messages = params.get("messages") or []
+        for i, m in enumerate(messages):
+            for j, b in enumerate(_blocks(m)):
+                da_phat, content = self._da_tim.get(_field(b, "tool_use_id") or ""), _field(b, "content")
+                if _field(b, "type") != "web_search_tool_result" or da_phat is None or not isinstance(content, list):
+                    continue
+                if [_field(r, "encrypted_content") for r in content] != [r["encrypted_content"] for r in da_phat]:
+                    raise _api_error(400, f"messages.{i}.content.{j}: kết quả tìm web khác lúc nhận (encrypted_content "
+                                          "thiếu hoặc bị sửa). Gửi lại nguyên content của assistant.")
+        so = _noi_dung(messages)
+        for p in self._tam_dung:
+            k = len(p["truoc"])
+            vi_tri = next((i for i, m in enumerate(messages) if m.get("role") == "assistant"
+                           and any(_field(b, "id") in p["ids"] for b in _blocks(m))), None)
+            if vi_tri is None:
+                if so[:k] == p["truoc"]:
+                    raise MockScriptError(
+                        "Response trước có stop_reason 'pause_turn' nhưng request này không gửi lại nó. API thật sẽ "
+                        "làm lại từ đầu và tính tiền lại. Nối msg.content vào messages thành lượt assistant rồi gọi tiếp.")
+                continue
+            if vi_tri != k or so[:k] != p["truoc"]:
+                raise _api_error(400, f"messages.{vi_tri}: các message trước response pause_turn đã đổi. Giữ mọi "
+                                      "response tạm dừng, đúng thứ tự.")
+            if so[k]["content"] != p["content"]:
+                raise _api_error(400, f"messages.{k}: response pause_turn phải được gửi lại nguyên vẹn.")
+            if k == len(messages) - 1 and _digest(params.get("tools") or []) != p["tools"]:
+                raise _api_error(400, "tools: request chạy tiếp sau pause_turn phải có cùng tools với request trước.")
+
     def _respond(self, params: dict[str, Any]) -> Message:
         with self._lock:
             return self._respond_locked(params)
@@ -683,20 +959,33 @@ class _MockMessages:
     def _respond_locked(self, params: dict[str, Any], cache_view: dict[str, Any] | None = None) -> Message:
         self.calls += 1
         if self._errors:
-            raise _api_error(self._errors.pop(0))
+            raise _loi_kich_ban(self._errors.pop(0))
         check_request(params)
+        self._check_web_history(params)
         self._check_thinking_kept(params)
         self._check_prefix(params)
         path = self._dir / f"{request_key(params)}.json"
-        if path.exists():
+        cho = None
+        if path.exists() and self._tra_loi is None and self._web is None:  # có kịch bản thì kịch bản quyết định
             payload = json.loads(path.read_text("utf-8"))
         else:
-            payload = (self._tool_payload(params) or _search_payload(params) or _citation_payload(params)
-                       or _default_payload(params))
+            payload = self._payload(params)
+            cho, token_web = payload.pop("_cho", None), payload.pop("_token_web", 0)
             self._finish_thinking(payload, params)
             payload["usage"].update(self._cache_usage(cache_view or params))
+            payload["usage"]["input_tokens"] += token_web
         payload.setdefault("model", params["model"])
-        return Message.model_validate(payload)
+        msg = Message.model_validate(payload)
+        messages = params.get("messages") or []
+        if messages and messages[-1].get("role") == "assistant":  # vừa chạy tiếp xong response tạm dừng ở cuối
+            self._tam_dung = [p for p in self._tam_dung if len(p["truoc"]) != len(messages) - 1
+                              or p["truoc"] != _noi_dung(messages[:-1])]
+        if msg.stop_reason == "pause_turn":
+            content = [_bo_cache_control(b) for b in msg.content]
+            self._tam_dung.append({
+                "truoc": _noi_dung(messages), "content": content, "tools": _digest(params.get("tools") or []),
+                "ids": {b["id"] for b in content if b["type"] == "server_tool_use"}, "cho": cho})
+        return msg
 
     def create(self, **params: Any) -> Message:
         thread = (params.pop("extra_body", None) or {}).get("thread")
@@ -868,7 +1157,27 @@ class MockAnthropic:
     """Thay thế tối thiểu cho anthropic.Anthropic trong CI.
 
     errors=[529, 429] -> hai lời gọi đầu ném OverloadedError rồi RateLimitError,
-    giống SDK thật, để luyện xử lý lỗi mà không cần làm quá tải API.
+    giống SDK thật, để luyện xử lý lỗi mà không cần làm quá tải API. Mỗi phần tử là:
+        - mã HTTP: 400, 401, 402, 403, 404, 409, 413, 429, 500, 504, 529;
+        - "timeout" hoặc "connection": lỗi không có response (ném ngay, không chờ);
+        - dict {"status": 429, "error_code": "enforced_spend_limit_reached", "retry_after": 30, "message": "..."}.
+          Chỉ "status" là bắt buộc. retry_after=None bỏ header; không ghi thì 429 có retry-after 1 giây,
+          riêng enforced_spend_limit_reached không bao giờ có.
+    tra_loi=[...]     -> mỗi lượt trả lời bằng CHỮ lấy một phần tử, theo thứ tự. Mỗi phần tử là:
+        - chuỗi (request có output_config.format thì chuỗi phải là JSON khớp schema);
+        - {"refusal": "cyber", "explanation": "...", "text": "phần đã viết"}: stop_reason "refusal". Chỉ "refusal" là
+          bắt buộc, giá trị None là không rõ nhóm. Có hiệu lực ngay ở lượt kế, kể cả lượt sẽ gọi tool hay tìm web;
+        - None: lượt đó mock tự trả lời như khi không có kịch bản (trích nguồn, JSON tối thiểu...).
+      Lượt gọi tool và lượt pause_turn không lấy phần tử nào.
+    web=[...]         -> khi request có tool web_search, mỗi response lấy một phần tử: {"tim": [lần tìm, ...]}.
+        - Một lần tìm: danh sách kết quả [{"url", "title", "text", "page_age"}], [] (không có kết quả), mã lỗi như
+          "unavailable", hoặc dict {"query": "...", "ket_qua": [...]} / {"query": "...", "loi": "..."}.
+          Một lần tìm đứng riêng là viết tắt của {"tim": [lần tìm]}. {"tim": []}: trả lời mà không tìm thêm.
+        - Thêm "tam_dung": True -> stop_reason "pause_turn" sau khi tìm xong; "tam_dung": "cho" -> lần tìm cuối chưa
+          chạy, kết quả của nó đứng đầu response kế tiếp. Request sau phải gửi lại nguyên response và cùng tools.
+        - Mock áp dụng max_uses, allowed_domains và blocked_domains của tool lên kịch bản.
+      Có cả tra_loi: câu trong tra_loi thay câu mở đầu, các đoạn trích URL vẫn theo sau.
+    Hết kịch bản thì MockScriptError, không quay về câu mặc định. Luật request vẫn được kiểm TRƯỚC khi lấy kịch bản.
     redacted=True     -> sau mỗi block thinking có thêm một block redacted_thinking, như khi API
                          che một phần suy nghĩ vì lý do an toàn (hiếm gặp, nhưng code phải chịu được).
     multi_step=True   -> agent nhiều bước: mỗi lượt gọi MỘT tool chưa có kết quả trong lịch sử (theo thứ tự
@@ -877,6 +1186,7 @@ class MockAnthropic:
     Nhiều luồng dùng chung một client được: mỗi lời gọi chạy trong một khoá (các lời gọi nối tiếp nhau).
     """
 
-    def __init__(self, record_dir: Path | None = None, errors: list[int] | None = None,
-                 redacted: bool = False, multi_step: bool = False) -> None:
-        self.messages = _MockMessages(record_dir, errors, redacted, multi_step)
+    def __init__(self, record_dir: Path | None = None, errors: list[Any] | None = None,
+                 redacted: bool = False, multi_step: bool = False, tra_loi: list[Any] | None = None,
+                 web: list[Any] | None = None) -> None:
+        self.messages = _MockMessages(record_dir, errors, redacted, multi_step, tra_loi, web)
