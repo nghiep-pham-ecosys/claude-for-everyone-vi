@@ -1,6 +1,6 @@
 # Đề cương module 15 · Claude cho nghiên cứu
 
-> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #16.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang; module đã viết ở [`modules/15-nghien-cuu/`](../modules/15-nghien-cuu/README.md) (issue #16, #28). Đề cương giữ lại làm hồ sơ.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 3 giờ · **Cần:** module 03, 04, 05, 08; nên học 06, 13 và 14 · **Chi phí:** $0 ở mock mode. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`. Tìm web có **phí riêng cho mỗi lượt tìm**, ngoài tiền token: `web_search_price_per_1000` trong file giá.
 
