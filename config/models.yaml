@@ -1,21 +1,31 @@
 # Nguồn sự thật cho mọi model ID trong repo.
 # Đối chiếu: https://platform.claude.com/docs/en/models/overview
+#            https://platform.claude.com/docs/en/about-claude/model-deprecations
+#            https://platform.claude.com/docs/en/about-claude/pricing
 #            https://platform.claude.com/docs/en/release-notes/overview
-# Kiểm tra lần cuối: 2026-11-09 (release notes tới 09/11: thêm claude-fable-5-2; claude-mythos-5-2 chỉ cho tổ chức
-# đã xác minh nên không đưa vào bài học)
+# Kiểm tra lần cuối: 2026-12-28, mọi model trong file (release notes tới 22/12: thêm claude-opus-5-6 và
+# claude-sonnet-5-6; claude-sonnet-4-5 đã retired). Các model Mythos chỉ cho tổ chức đã xác minh nên không đưa vào
+# bài học. Model active cũ hơn (Opus 5, Sonnet 5, Haiku 4.5...) bài học không dùng nên không khai báo.
 #
 # status:
 #   active      – được dùng trong bài học
-#   deprecated  – đã có lịch retire; CI cảnh báo, chỉ cho phép trong legacy/
-#   retired     – gọi API sẽ lỗi; CI chặn ở mọi nơi trừ legacy/
+#   deprecated  – đã có lịch retire (retire_on); CI cảnh báo khi dùng ngoài legacy/ và docs/.
+#                 Tới ngày retire_on thì claude_vi và CI coi như retired, dù chưa ai sửa file này.
+#   retired     – API trả 404 not_found_error; claude_vi từ chối, CI chặn ở mọi nơi trừ legacy/ và docs/
 #
 # rules: các ràng buộc mà mock mode của claude_vi kiểm tra giống API thật.
+#   max_strict_tools, max_optional_params, max_union_params: giới hạn schema strict tính gộp trong một request;
+#   null = không có giới hạn tường minh. Không khai báo = giới hạn của model 5.5 trở về trước (20 / 24 / 16).
+#   Nguồn: https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules#explicit-limits
+#          https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models#complexity-limits
 # default_effort: mức effort khi không truyền output_config.effort (mock dùng để mô phỏng token thinking).
 # cache_price_per_mtok: giá ghi cache 5 phút / 1 giờ và giá đọc cache (USD / MTok). Ghi = 1,25x / 2x giá input;
-#   đọc khác nhau theo model (0,025x Fable 5.1 / 5.2, 0,05x Opus 5.5 / Sonnet 5.5, 0,1x model khác).
-#   Nguồn: https://platform.claude.com/docs/en/about-claude/pricing#model-pricing (kiểm 2026-11-25)
-# cache_min_tokens: prompt ngắn hơn số này thì không được cache, không báo lỗi (docs Prompt caching, kiểm 2026-11-25).
+#   đọc khác nhau theo model (0,025x Fable 5.1 / 5.2, 0,05x Opus và Sonnet 5.5 / 5.6, 0,1x model khác).
+#   Nguồn: https://platform.claude.com/docs/en/about-claude/pricing#model-pricing (kiểm 2026-12-28)
+# cache_min_tokens: prompt ngắn hơn số này thì không được cache, không báo lỗi (docs Prompt caching, kiểm 2026-12-28).
 
+# Giữ Haiku 5.5 (xét lại 2026-12-28): vẫn là model Haiku mới nhất, retire không sớm hơn 2027-10-07, rẻ nhất trong bảng giá
+# nên hợp với bài học.
 default_model: claude-haiku-5-5
 
 # Batch API: 50% giá chuẩn cho input và output; nhân chồng với giá cache (docs Pricing "Batch processing",
@@ -57,6 +67,28 @@ models:
       mid_conversation_system_allowed: true  # docs Mid-conversation system messages (kiểm 2026-11-09)
     default_effort: high # docs Effort, kiểm 2026-10-24
 
+  claude-opus-5-6:
+    # Ra mắt 2026-12-21: https://platform.claude.com/docs/en/release-notes/overview#december-21-2026
+    # Luật: https://platform.claude.com/docs/en/models/opus-5-6/migration-guide (kiểm 2026-12-28)
+    status: active
+    price_per_mtok: { input: 4.0, output: 20.0 }
+    cache_price_per_mtok: { write_5m: 5.0, write_1h: 8.0, read: 0.20 }
+    cache_min_tokens: 512
+    rules:
+      thinking_disabled_allowed: false # adaptive thinking luôn bật (docs Thinking configuration)
+      forced_tool_choice_allowed: false # any/tool -> 400, kể cả token counting
+      sampling_params_allowed: false
+      assistant_prefill_allowed: false
+      thinking_enabled_allowed: false
+      between_tools_allowed: false # chỉ Sonnet 5.5 (docs Thinking configuration)
+      prefix_check: true # docs Prefix checks: lệch prefix -> 400 với mọi tài khoản
+      mid_conversation_system_allowed: true # docs Mid-conversation system messages
+      max_strict_tools: 256 # docs Structured outputs schema rules
+      max_optional_params: null # docs: không có giới hạn tường minh, chỉ còn giới hạn ẩn khi biên dịch
+      max_union_params: null # như trên
+      nonstandard_schema_keywords_allowed: false # nullable, x-... trong schema strict -> 400
+    default_effort: medium # docs Effort
+
   claude-opus-5-5:
     status: active
     price_per_mtok: { input: 4.0, output: 20.0 }
@@ -72,6 +104,28 @@ models:
       prefix_check: true                  # docs Preserved thinking: sửa system/tools/message cũ -> block thinking sau đó hỏng (kiểm 2026-11-09)
       mid_conversation_system_allowed: true  # docs Mid-conversation system messages (kiểm 2026-11-09)
     default_effort: medium # docs Effort, kiểm 2026-10-24
+
+  claude-sonnet-5-6:
+    # Ra mắt 2026-12-21: https://platform.claude.com/docs/en/release-notes/overview#december-21-2026
+    # Luật: https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide (kiểm 2026-12-28)
+    status: active
+    price_per_mtok: { input: 2.0, output: 10.0 }
+    cache_price_per_mtok: { write_5m: 2.50, write_1h: 4.0, read: 0.10 }
+    cache_min_tokens: 512
+    rules:
+      thinking_disabled_allowed: false # adaptive thinking luôn bật (docs Thinking configuration)
+      forced_tool_choice_allowed: false # any/tool -> 400, kể cả token counting
+      sampling_params_allowed: false
+      assistant_prefill_allowed: false
+      thinking_enabled_allowed: false
+      between_tools_allowed: false # chỉ Sonnet 5.5 (docs Thinking configuration)
+      prefix_check: true # docs Prefix checks: lệch prefix -> 400 với mọi tài khoản
+      mid_conversation_system_allowed: true # docs Mid-conversation system messages
+      max_strict_tools: 256 # docs Structured outputs schema rules
+      max_optional_params: null # docs: không có giới hạn tường minh, chỉ còn giới hạn ẩn khi biên dịch
+      max_union_params: null # như trên
+      nonstandard_schema_keywords_allowed: false # nullable, x-... trong schema strict -> 400
+    default_effort: medium # docs Effort; Sonnet 5.5 là high
 
   claude-sonnet-5-5:
     status: active
@@ -112,8 +166,8 @@ models:
     default_effort: medium # docs Effort, kiểm 2026-10-24
 
   claude-sonnet-4-5-20250929:
-    status: deprecated
-    retire_on: 2026-11-30 # sau ngày này đổi thành status: retired, retired_on: 2026-11-30
+    status: retired
+    retired_on: 2026-11-30 # docs Model deprecations (kiểm 2026-12-28); Amazon Bedrock còn phục vụ, repo không dùng
 
   claude-3-haiku-20240307:
     status: retired

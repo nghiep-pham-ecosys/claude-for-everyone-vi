@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,14 @@ MODELS_FILE = REPO_ROOT / "config" / "models.yaml"
 def load_models() -> dict[str, Any]:
     with MODELS_FILE.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def is_retired(entry: dict[str, Any], today: date | None = None) -> bool:
+    """Model đã ngừng: status retired, hoặc deprecated mà đã tới ngày retire_on (YAML chưa kịp sửa)."""
+    if entry.get("status") == "retired":
+        return True
+    retire_on = entry.get("retire_on")
+    return entry.get("status") == "deprecated" and retire_on is not None and retire_on <= (today or date.today())
 
 
 @dataclass(frozen=True)
