@@ -27,7 +27,6 @@ Kiểm ngày **28/12/2026**, với SDK Python `anthropic` 1.17.0. Nội dung bà
 
 ## Chỗ nguồn chưa khớp
 
-- Module 05 (kiểm trước đây) ghi `minLength`, `maxLength` không được hỗ trợ. Trang schema rules ngày 28/12/2026 ghi API nhận nhưng không ép. Module này theo trang mới; schema chấm không dùng hai từ khoá đó.
 - `schema_enforcement_failed` có trong docs nhưng SDK 1.17.0 chưa khai báo trong kiểu của `stop_reason`. `doc_diem` coi mọi giá trị khác `end_turn` là lỗi, nên không phụ thuộc danh sách của SDK.
 
 ## Chi phí ước tính

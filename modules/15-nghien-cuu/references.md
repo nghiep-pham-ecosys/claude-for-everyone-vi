@@ -5,7 +5,7 @@ Kiểm ngày **28/12/2026**, với SDK Python `anthropic` 1.17.0. Nội dung bà
 | Chủ đề | Nguồn | Kiểm ngày | Dùng cho |
 |---|---|---|---|
 | Citations không dùng chung với `output_config.format` (400), tính cả block `document` lẫn `search_result`; phải bật cho mọi document hoặc không cái nào; vị trí ký tự tính từ 0; `cited_text` không tính vào output, và không tính vào input khi gửi lại | [Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | 28/12/2026 | Mục 1 |
-| Tìm web dùng cùng `output_config.format` thì request chạy được, nhưng JSON không có trích dẫn | [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | 28/12/2026 | Mục 1, "Khác biệt cần biết" |
+| Tìm web dùng cùng `output_config.format` thì request chạy được, nhưng JSON không có trích dẫn (ghi chú này của docs mô tả model sau 5.5; docs không nói rõ về Haiku 5.5) | [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | 28/12/2026 | Mục 1, "Khác biệt cần biết" |
 | Cho phép nói "không biết"; trích câu gốc trước; ý nào không tìm được câu trích thì rút lại; các cách này giảm chứ không loại hết bịa | [Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations) | 28/12/2026 | Mục 1, 4 |
 | Block `search_result`; không trộn với loại block khác trong một `tool_result`; không có kết quả hay tìm bị lỗi thì trả block text mô tả, đừng ném lỗi | [Search results](https://platform.claude.com/docs/en/build-with-claude/search-results) | 28/12/2026 | Mục 2 |
 | Kết quả tool bị lỗi: `is_error: true` kèm lời nhắn có ích | [Handle tool calls](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls) | 28/12/2026 | Mục 2 |

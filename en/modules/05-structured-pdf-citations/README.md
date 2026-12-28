@@ -50,7 +50,7 @@ Module 02 taught `output_config.format`. Three things to remember:
 
 - Every `object` needs `additionalProperties: false`.
 - Trust the JSON only when `stop_reason == "end_turn"`. With `max_tokens` the JSON can be cut off; with `refusal` it may not match the schema.
-- Claude can change the case of an `enum` value. Compare without case.
+- On models up to 5.5, Claude can change the case of an `enum` value. Compare without case.
 
 ### Writing the schema with Pydantic
 
@@ -66,7 +66,7 @@ class PhepDo(BaseModel):            # "phep do" = a measurement
 schema = transform_schema(PhepDo)   # adds additionalProperties: false, drops "minimum"
 ```
 
-`transform_schema` does three main things: it adds `additionalProperties: false` to every object, it **drops** the constraints the API does not support (`minimum`, `maximum`, `minLength`...), and it copies them into the `description` (for example `{minimum: 0}`) so Claude can still read them.
+`transform_schema` does three main things: it adds `additionalProperties: false` to every object, it **drops** the constraints the API rejects or does not enforce (`minimum`, `maximum`, `maxItems`, `minLength`...), and it copies them into the `description` (for example `{minimum: 0}`) so Claude can still read them. SDK 1.17.0 also drops `pattern`, even though the API accepts simple regexes. It **cannot** remove recursion: a recursive schema still gets a 400.
 
 **Why you still have to check in code:** once `minimum` is dropped, the API no longer makes sure that `gia_tri >= 0`. It only makes sure that `gia_tri` is a number. Read the result with `PhepDo.model_validate_json(...)`: Pydantic checks the original constraints again. If you send `PhepDo.model_json_schema()` as it is, the schema still has `minimum` and lacks `additionalProperties`, so the API returns 400 (`claude_vi` stops it first).
 
@@ -74,13 +74,16 @@ The SDK also has `client.messages.parse(..., output_format=PhepDo)`, which does 
 
 ### What a schema cannot do
 
-| Not supported | Do this instead |
-|---|---|
-| `minimum`/`maximum`, `multipleOf` | Check in code (Pydantic) |
-| `minLength`/`maxLength` | Check in code |
-| `minItems` greater than 1 | Check in code |
-| Recursive schemas | Flatten the structure |
-| `pattern` with backreferences (`\1`), lookahead/lookbehind, `\b` | A simpler regex, or check in code |
+| Keyword | What the API does | Do this instead |
+|---|---|---|
+| `minimum`/`maximum`, `multipleOf` | Returns 400 | Check in code (Pydantic) |
+| `minItems` greater than 1, `maxItems` | Returns 400 | Check in code |
+| `minLength`/`maxLength` | **Accepts them but does not enforce them** | Check in code |
+| `oneOf` | Returns 400 | `anyOf` |
+| Schemas that are recursive through `$defs` | Returns 400 | A flat array in which each item names its parent |
+| `pattern` with backreferences (`\1`), lookahead/lookbehind, `\b` | Returns 400 | A simpler regex, or check in code |
+
+The `minLength`/`maxLength` row is the easiest one to get wrong: the request succeeds, so you may think the length is enforced. `claude_vi` blocks the rows that return 400. For `minLength`/`maxLength` it sends the request and issues a `SchemaWarning`. The warning does not do the check for you.
 
 ### Complexity limits
 
@@ -102,7 +105,7 @@ If you go over other, hidden limits, you get a 400 "Schema is too complex for co
 
 Note: in Pydantic, `ghi_chu: str | None = None` ("ghi chu" = note) is optional **and** a union, so it counts toward both limits. `claude_vi` counts these two numbers and stops the request before it is sent.
 
-The first time you use a schema, the request is slower because the schema must be compiled. The compiled version is cached for 24 hours from its last use. Changing the structure of the schema loses the cache; changing only `name`/`description` does not.
+The first time you use a schema, the request is slower because the schema must be compiled. On models up to 5.5, the compiled version is cached for 24 hours from its last use. Changing the structure of the schema loses the cache; changing only `description` does not. On later models, any change to the schema, `description` included, compiles it again.
 
 ## 2. PDF
 
@@ -164,6 +167,8 @@ Rules to know:
 
 If citations are on for any document **and** the request has `output_config.format`, the API returns 400. The reason: citations must insert cited blocks in the middle of the text, while structured outputs force the text to be exactly one JSON.
 
+**Web search is different.** A request with the `web_search` tool and `output_config.format` succeeds, but the JSON has **no citations at all**. No error tells you so. The docs state this for models after 5.5 and do not say what Haiku 5.5 does. If you need sources, split the work into two turns, as in [module 15](../../../modules/15-nghien-cuu/README.md) (in Vietnamese). With server tools, the JSON is in the **last** `text` block; `text_of` joins every block, so do not pass its result straight to `json.loads`.
+
 There are two ways to get structured data with sources:
 
 **Way A: two turns** (capstone c2). Turn 1 turns on citations to get the quotes and their locations. Turn 2 sends the list of quotes (not the PDF again) with structured outputs, and each JSON row points back to a quote id through an `enum`. Good when you need a table with many rows and a strict schema.
@@ -191,7 +196,9 @@ How to check each kind is in exercise 2. The more important point: **a citation 
 
 ## Common traps
 
-- **Turning on citations and `output_config.format` at the same time** → 400.
+- **Turning on citations for a document and `output_config.format` at the same time** → 400.
+- **Using web search with `output_config.format`** and then waiting for citations: the request succeeds, and the JSON has no sources.
+- **Setting `maxLength` and trusting it to limit the length.** The API accepts it but does not enforce it.
 - **Sending `model_json_schema()` straight to the API** → 400, because it still has `minimum` and lacks `additionalProperties`. Use `transform_schema`.
 - **Using `transform_schema` and then forgetting to check the constraints.** The API no longer guarantees `ge`/`le`.
 - **Many `str | None` fields** across many strict tools, which together go over 24 optional or 16 union parameters (models up to 5.5).

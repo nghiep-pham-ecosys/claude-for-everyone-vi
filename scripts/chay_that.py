@@ -30,6 +30,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Hạn của một script. Script nhiều lời gọi nhất là module 13 script 05: 96 lời gọi nối tiếp. Giả định mỗi lời gọi tối đa
+# 15 giây (MAX_TOKENS=1024, chưa đo bằng API thật): 96 x 15 = 1.440 giây. Hạn 600 giây chỉ cho 6,25 giây mỗi lời gọi.
+HAN_MOI_SCRIPT = 1800
 sys.path.insert(0, str(ROOT / "shared" / "py"))
 
 
@@ -121,7 +124,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n== {rel} ==", flush=True)
         t0 = time.monotonic()
         try:
-            rc = subprocess.run([sys.executable, str(f)], check=False, env=env, cwd=ROOT, timeout=600).returncode
+            rc = subprocess.run([sys.executable, str(f)], check=False, env=env, cwd=ROOT,
+                                timeout=HAN_MOI_SCRIPT).returncode
         except subprocess.TimeoutExpired:
             rc = "timeout"
         print(f"-- {rel}: {'OK' if rc == 0 else f'LỖI ({rc})'} sau {time.monotonic() - t0:.1f}s")

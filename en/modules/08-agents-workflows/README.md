@@ -115,7 +115,7 @@ Start from the loop of module 03 section 3. [`07_vong_lap_agent.py`](python/07_v
 | Condition | When to check | Why |
 |---|---|---|
 | Cost cap | **Before** each call | The next call can cost up to `max_tokens × output price` (module 06 section 3). Checking after is too late |
-| `stop_reason != "tool_use"` | After each call | `end_turn` means done. `max_tokens`, `refusal`, `pause_turn` need the caller to decide |
+| `stop_reason != "tool_use"` | After each call | `end_turn` means done. `max_tokens`, `refusal`, `pause_turn`, `schema_enforcement_failed` (module 01) need the caller to decide |
 | Maximum turns | At the end of the `for` loop | An agent must never loop forever |
 
 The cost cap here counts only output. Input is not known in advance, and it grows every turn because the history gets longer. For a tighter cap, add an input estimate (measured from an earlier run, module 06 section 3).

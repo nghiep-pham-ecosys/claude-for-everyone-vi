@@ -22,7 +22,7 @@
 **B.** Giới hạn tính gộp trên mọi schema strict của request. Cách sửa: đưa bớt vào `required`, bỏ strict ở tool không cần, hoặc tách request.
 </details>
 
-**3.** Bật citations và đặt `output_config.format` trong cùng request thì sao?
+**3.** Bật citations trên một document và đặt `output_config.format` trong cùng request thì sao?
 
 - A. JSON có thêm trường citations
 - B. Lỗi 400

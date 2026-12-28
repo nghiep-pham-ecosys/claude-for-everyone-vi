@@ -117,6 +117,8 @@ def schema_instance(schema: Any, root: Any = None, hint: str | None = None) -> A
     hint (lượt user cuối): `enum` chọn giá trị có từ khoá xuất hiện trong hint, không có thì phần tử đầu.
     """
     root = root if root is not None else schema
+    if schema.get("$ref") == "#":
+        return {}  # API nhận "#" nhưng không lồng được: giá trị rỗng hoặc sai (docs, kiểm 2026-12-28)
     if "$ref" in schema:
         name = schema["$ref"].split("/")[-1]
         defs = root.get("$defs") or root.get("definitions") or {}
@@ -134,7 +136,8 @@ def schema_instance(schema: Any, root: Any = None, hint: str | None = None) -> A
     if kind == "object" or "properties" in schema:
         props = schema.get("properties") or {}
         required = list(schema.get("required") or [])
-        order = required + [k for k in props if k not in required]  # API: required trước, optional sau
+        # Theo thứ tự properties của schema (docs Structured outputs, "Property ordering", kiểm 2026-12-28)
+        order = list(props) + [k for k in required if k not in props]
         return {k: schema_instance(props[k], root, hint) for k in order}
     if kind == "array":
         return [schema_instance(schema.get("items") or {}, root, hint)]

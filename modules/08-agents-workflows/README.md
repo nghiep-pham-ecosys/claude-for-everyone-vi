@@ -115,7 +115,7 @@ Bắt đầu từ vòng lặp của module 03 mục 3. [`07_vong_lap_agent.py`](
 | Điều kiện | Kiểm khi nào | Vì sao |
 |---|---|---|
 | Trần chi phí | **Trước** mỗi lời gọi | Lời gọi sau có thể tốn tới `max_tokens × giá output` (module 06 mục 3). Kiểm sau thì đã muộn |
-| `stop_reason != "tool_use"` | Sau mỗi lời gọi | `end_turn` là xong. `max_tokens`, `refusal`, `pause_turn` cần người gọi quyết |
+| `stop_reason != "tool_use"` | Sau mỗi lời gọi | `end_turn` là xong. `max_tokens`, `refusal`, `pause_turn`, `schema_enforcement_failed` (module 01) cần người gọi quyết |
 | Số lượt tối đa | Cuối vòng `for` | Agent không bao giờ được lặp vô hạn |
 
 Trần chi phí ở đây chỉ tính output. Input chưa biết trước, và lớn dần qua mỗi lượt vì lịch sử dài thêm. Muốn chặt hơn thì cộng một ước lượng input (đo từ lần chạy trước, module 06 mục 3).

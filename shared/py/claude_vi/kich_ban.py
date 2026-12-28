@@ -164,6 +164,8 @@ def lech_schema(x: Any, schema: Any, root: Any = None, path: str = "$") -> list[
     root = root if root is not None else schema
     if not isinstance(schema, dict):
         return []
+    if schema.get("$ref") == "#":
+        return lech_schema(x, root, root, path)
     if "$ref" in schema:
         defs = root.get("$defs") or root.get("definitions") or {}
         return lech_schema(x, defs[schema["$ref"].split("/")[-1]], root, path)

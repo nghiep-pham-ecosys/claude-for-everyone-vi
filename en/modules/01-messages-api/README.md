@@ -144,16 +144,17 @@ Note: the `usage` in `message_delta` is a **running total**, not an increment.
 | 401 / 403 | Wrong key / no permission | No |
 | 404 | Wrong path or ID | No |
 | 413 | Request too large (Messages API on the Claude API: 128 MB since 2026-10-28, 32 MB before) | No |
-| 429 | `rate_limit_error`: over the rate limit | Yes, following `retry-after` |
+| 429 | `rate_limit_error` with no `error_code`: over the rate limit | Yes, following `retry-after` |
 | 429 | `rate_limit_error` with `error.details.error_code = "enforced_spend_limit_reached"`: you hit the spend cap of your tier | No: there is no `retry-after`, and a retry keeps failing until the start of next month |
-| 500 | `api_error`: an internal error | Yes, with backoff |
+| 429 | `rate_limit_error` with another `error_code` | It depends on the code: see the table in [module 14, lesson 1](../../../modules/14-production/README.md) (in Vietnamese) |
+| 500 | `api_error`: an internal error | Yes, with backoff, unless the `x-should-retry` header is `false` |
 | 504 | `timeout_error` | Use streaming for long requests |
 | 529 | `overloaded_error`: the API is overloaded overall | Yes, with backoff |
 
 Three things to remember:
 
-1. **The SDK already retries** connection errors, 429 and 5xx: 2 times, with exponential backoff, and it honors the `retry-after` header. To change this, use `Anthropic(max_retries=...)`. Do not wrap your own retry loop around it; that multiplies the number of attempts.
-2. Catch typed exceptions (`anthropic.RateLimitError`, `anthropic.OverloadedError`, `anthropic.BadRequestError`...). Do not compare message strings.
+1. **The SDK already retries** connection errors, timeouts, 408, 409, 429 and 5xx: 2 times, with exponential backoff, and it honors the `retry-after` header. If the response has an `x-should-retry` header, the SDK follows it, whatever the HTTP code. To change this, use `Anthropic(max_retries=...)`. Do not wrap your own retry loop around it; that multiplies the number of attempts.
+2. Catch typed exceptions (`anthropic.RateLimitError`, `anthropic.OverloadedError`, `anthropic.BadRequestError`...). Do not compare message strings. In SDK 1.17.0 (the version this repo uses), the class names for 413 and 504 differ from the docs, which describe SDK 2.x: see [module 14, lesson 1](../../../modules/14-production/README.md) (in Vietnamese).
 3. Log `e.request_id` (or `msg._request_id`). You need it when you contact support.
 
 `claude_vi` also stops, on your machine, the requests that are sure to fail with a 400 error on 5.x models. It reports them as `ModelRuleError` (the message is in Vietnamese), so you do not spend a request.

@@ -6,13 +6,13 @@ temperature trên Haiku 5.5, CI phải đỏ chứ không được xanh giả.
 from __future__ import annotations
 
 import re
+import warnings
 from typing import Any
 
 from .config import is_retired, load_models
 
 SAMPLING_PARAMS = ("temperature", "top_p", "top_k")
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
-# Từ khoá JSON Schema mà structured outputs / strict tool use không hỗ trợ (docs Structured outputs, kiểm 2026-10-24)
 TOOL_NAME = re.compile(r"^[a-zA-Z0-9_-]{1,128}$")  # docs Define tools, kiểm 2026-10-24
 # Giới hạn mặc định (model 5.5 trở về trước), tính GỘP trên mọi schema strict của một request. Model mới hơn khai báo
 # giới hạn riêng trong rules của config/models.yaml (docs Structured outputs, kiểm 2026-12-28)
@@ -21,12 +21,27 @@ MAX_OPTIONAL_PARAMS = 24
 MAX_UNION_PARAMS = 16
 # Regex trong "pattern": không hỗ trợ backreference, lookahead/lookbehind, \b \B (docs Structured outputs)
 UNSUPPORTED_REGEX = re.compile(r"\\[1-9]|\(\?<?[=!]|\\[bB]")
-UNSUPPORTED_SCHEMA_KEYS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
-                           "minLength", "maxLength")
+# Từ khoá JSON Schema làm structured outputs / strict tool use trả 400, trên mọi model -> cách làm thay
+# (docs Structured outputs schema rules, "Unsupported features", kiểm 2026-12-28). Danh sách chưa đủ mọi trường hợp docs
+# nêu: chưa bắt anyOf đứng cạnh type, allOf mâu thuẫn, enum chứa object, $ref ra ngoài.
+_KIEM_TRONG_CODE = "kiểm giá trị trong code sau khi nhận kết quả"
+UNSUPPORTED_SCHEMA_KEYS = {
+    **dict.fromkeys(("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+                     "maxItems", "uniqueItems"), _KIEM_TRONG_CODE),
+    "oneOf": "dùng anyOf",
+    "not": _KIEM_TRONG_CODE,
+}
+# API NHẬN hai từ khoá này nhưng KHÔNG ÉP (cùng trang; trang "Claude 5.5 and earlier" không nêu khác biệt, nên áp dụng
+# cho mọi model). Không phải lỗi 400 nên không chặn; check_request phát SchemaWarning để không ai tưởng đã được ép.
+UNENFORCED_SCHEMA_KEYS = ("minLength", "maxLength")
 
 
 class ModelRuleError(ValueError):
     """Request sẽ bị API trả 400. Thông báo bằng tiếng Việt kèm cách sửa."""
+
+
+class SchemaWarning(UserWarning):
+    """API nhận request, nhưng không ép một phần của schema. Phần đó phải tự kiểm trong code."""
 
 
 def check_request(params: dict[str, Any]) -> None:
@@ -126,6 +141,9 @@ def check_request(params: dict[str, Any]) -> None:
 
     if errors:
         raise ModelRuleError("Request sẽ lỗi 400:\n- " + "\n- ".join(errors))
+    khong_ep = [w for s in _strict_schemas(params) for w in unenforced_parts(s)]
+    if khong_ep:
+        warnings.warn("API nhận schema này nhưng không ép:\n- " + "\n- ".join(khong_ep), SchemaWarning, stacklevel=1)
 
 
 def schema_errors(schema: Any, path: str = "schema") -> list[str]:
@@ -136,9 +154,12 @@ def schema_errors(schema: Any, path: str = "schema") -> list[str]:
     if schema.get("type") == "object" or "properties" in schema:
         if schema.get("additionalProperties") is not False:
             errors.append(f"{path}: object phải có additionalProperties: false")
-    for key in UNSUPPORTED_SCHEMA_KEYS:
+    for key, thay in UNSUPPORTED_SCHEMA_KEYS.items():
         if key in schema:
-            errors.append(f"{path}: không hỗ trợ '{key}' — kiểm giá trị trong code sau khi nhận kết quả")
+            errors.append(f"{path}: không hỗ trợ '{key}' — {thay}")
+    for name in recursive_defs(schema):
+        errors.append(f"{path}: '{name}' trong $defs tự gọi lại chính nó — không hỗ trợ schema đệ quy. "
+                      "Dùng mảng phẳng, mỗi phần tử ghi tên phần tử cha")
     if schema.get("minItems", 0) > 1:
         errors.append(f"{path}: minItems chỉ được 0 hoặc 1")
     if isinstance(schema.get("pattern"), str) and UNSUPPORTED_REGEX.search(schema["pattern"]):
@@ -154,6 +175,53 @@ def schema_errors(schema: Any, path: str = "schema") -> list[str]:
         for name, sub in (schema.get(key) or {}).items():
             errors += schema_errors(sub, f"{path}.{key}.{name}")
     return errors
+
+
+def _refs(node: Any) -> set[str]:
+    """Mọi giá trị $ref ở bất kỳ độ sâu nào."""
+    if isinstance(node, list):
+        return set().union(*map(_refs, node))
+    if not isinstance(node, dict):
+        return set()
+    here = {node["$ref"]} if isinstance(node.get("$ref"), str) else set()
+    return here.union(*map(_refs, node.values()))
+
+
+def recursive_defs(schema: dict[str, Any]) -> list[str]:
+    """Tên các mục trong $defs/definitions tự gọi lại chính nó, trực tiếp hoặc qua mục khác."""
+    refs = {f"#/{key}/{name}": _refs(sub) for key in ("$defs", "definitions")
+            for name, sub in (schema.get(key) or {}).items()}
+    names = list(refs)
+    refs["#"] = _refs({k: v for k, v in schema.items() if k not in ("$defs", "definitions")})  # mục -> gốc -> mục
+    found = []
+    for start in names:
+        seen: set[str] = set()
+        todo = list(refs[start])
+        while todo:
+            ref = todo.pop()
+            if ref not in seen:
+                seen.add(ref)
+                todo += refs.get(ref, ())
+        if start in seen:
+            found.append(start.rsplit("/", 1)[-1])
+    return found
+
+
+def unenforced_parts(schema: Any, path: str = "schema") -> list[str]:
+    """Phần API nhận mà không ép: minLength, maxLength, và "$ref": "#" (schema gọi lại gốc)."""
+    if not isinstance(schema, dict):
+        return []
+    found = [f"{path}: '{key}' — kiểm độ dài trong code" for key in UNENFORCED_SCHEMA_KEYS if key in schema]
+    if schema.get("$ref") == "#":
+        found.append(f"{path}: '$ref: #' — đệ quy không được hỗ trợ, giá trị ở đây có thể rỗng hoặc sai. Dùng mảng phẳng")
+    for key in ("properties", "$defs", "definitions"):
+        for name, sub in (schema.get(key) or {}).items():
+            found += unenforced_parts(sub, f"{path}.{name}")
+    found += unenforced_parts(schema.get("items"), f"{path}[]")
+    for key in ("anyOf", "allOf"):
+        for i, sub in enumerate(schema.get(key) or []):
+            found += unenforced_parts(sub, f"{path}.{key}[{i}]")
+    return found
 
 
 THINKING_TYPES = ("adaptive", "enabled", "disabled", "between_tools")

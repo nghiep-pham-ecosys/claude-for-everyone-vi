@@ -63,7 +63,9 @@ A tool has `name`, `description` and `input_schema`; optionally `strict` and `in
 
 ### Strict tool use
 
-Add `"strict": true` and the API **guarantees** that `input` always matches the schema (right types, all required fields, and a valid `name`). A strict schema follows the same limits as structured outputs (module 02): `additionalProperties: false`, no `minimum`/`maxLength`... At most 20 strict tools in one request (256 on Opus 5.6 and Sonnet 5.6).
+Add `"strict": true` and the API **guarantees** that `input` always matches the schema (right types, all required fields, and a valid `name`) when `stop_reason` is `tool_use`. A strict schema follows the same limits as structured outputs (module 02): `additionalProperties: false`, `minimum`/`maximum` return 400, `minLength`/`maxLength` are accepted but not enforced. So check string lengths yourself, in the tool's function. At most 20 strict tools in one request (256 on Opus 5.6 and Sonnet 5.6).
+
+On Opus 5.6 and Sonnet 5.6, a strict call that does not match the schema can be left out of the response with no error. More rarely, the response stops with `stop_reason: "schema_enforcement_failed"`: discard that response and do not run its tools.
 
 ## 3. The tool loop
 

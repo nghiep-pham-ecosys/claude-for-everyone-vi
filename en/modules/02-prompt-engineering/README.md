@@ -100,10 +100,12 @@ data = json.loads(text_of(msg))
 Things to remember (docs: Structured outputs):
 
 - Every `object` must have `additionalProperties: false`.
-- `minimum`/`maximum`, `minLength`/`maxLength`, `multipleOf`, and `minItems` above 1 are **not** supported. To limit values, check them in code after you get the result. `claude_vi` blocks these keywords before sending.
+- `minimum`/`maximum`, `multipleOf`, `maxItems`, and `minItems` above 1 make the API return **400**. `claude_vi` blocks these keywords before sending.
+- The API **accepts `minLength`/`maxLength` but does not enforce them**: the request works, and the returned string can still be too long. `claude_vi` sends the request and issues a `SchemaWarning`.
+- So, to limit a value or a length, check it in code after you get the result.
 - Trust the JSON only when `stop_reason == "end_turn"`. With `max_tokens` the JSON can be cut off; with `refusal` it may not match the schema.
-- Claude **may change the case** of an `enum` value (for example `"Good"` instead of `"good"`). Match without regard to case.
-- Required fields come first and optional fields after, in the order of the schema.
+- On models up to 5.5 (Haiku 5.5 included), Claude **may change the case** of an `enum` value (for example `"Good"` instead of `"good"`). Match without regard to case. Opus 5.6 and Sonnet 5.6 return the exact `enum` value.
+- Read fields by name, not by position. When you write the schema, put optional fields **after** the required ones: models up to 5.5 write in schema order and may skip an optional field that comes earlier.
 
 The Python SDK also has `client.messages.parse(..., output_format=PydanticModel)`. The repo uses dict schemas so you can see what gets sent.
 
@@ -138,7 +140,7 @@ A multi-step task (read → extract → summarize → check) often works better 
 - **XML tags named at random**, a different style in each place.
 - **Prefill to force JSON**, or `temperature=0` for "stability". Both return 400 on 5.x models.
 - **Trusting JSON without checking `stop_reason`.**
-- **Adding `minimum`/`maxLength` to a schema**, then being surprised by a 400 error.
+- **Adding `minimum` to a schema**, then being surprised by a 400 error, or adding `maxLength` and believing that the API enforces the length.
 - **Comparing enum values case-sensitively.**
 
 ## What changed with 5.x models
