@@ -1,6 +1,6 @@
 # Đề cương module 12 · Agent Skills
 
-> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Chưa có nội dung module. Issue #13.
+> **Trạng thái (2026-12-28):** Nghiệp đã duyệt, chọn phương án A cho mọi câu hỏi ở cuối trang. Issue #13. Nội dung đã có ở [`modules/12-agent-skills/`](../modules/12-agent-skills/README.md), issue #25.
 
 **Loại:** Learn + Build · **Thời lượng dự kiến:** khoảng 2,5 giờ · **Cần:** module 02, 03; nên học 09 và 11 · **Chi phí:** $0 ở mock mode; bộ kiểm `SKILL.md` không gọi Claude. Chi phí chạy thật tính khi viết module, bằng giá trong [`config/models.yaml`](../config/models.yaml), ghi ngày kiểm trong `references.md`.
 

@@ -6,6 +6,7 @@ Mọi thay đổi đáng kể của repo ghi ở đây. Định dạng theo [Kee
 
 ### Thêm
 
+- Module 12 Agent Skills: 5 bài, skill mẫu `phieu-lay-mau`, bộ kiểm `SKILL.md`, script rà skill lạ, 3 bài tập và quiz.
 - `claude-opus-5-6` và `claude-sonnet-5-6` (ra mắt 21/12/2026) trong `config/models.yaml`, kèm giới hạn schema strict riêng: 256 tool strict, từ khoá ngoài JSON Schema trả 400.
 - `check_models.py` báo lỗi khi `default_model` không active.
 - Mock có kịch bản, chuẩn bị cho module 13–15: `MockAnthropic(tra_loi=[...])` (câu trả lời viết sẵn, refusal), `web=[...]` (tìm web, trích dẫn URL, `pause_turn`). Hết kịch bản thì `MockScriptError`.

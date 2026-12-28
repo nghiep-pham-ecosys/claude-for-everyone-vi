@@ -39,7 +39,8 @@ Ký hiệu: ✅ xong · 🚧 đang làm · 📋 đã lên kế hoạch · 🤝 m
 | Nâng cao | [08 Agents & workflows](modules/08-agents-workflows/README.md) | ✅ |
 | Nâng cao | [09 Agent SDK](modules/09-agent-sdk/README.md) | ✅ |
 | Nâng cao | [10 MCP](modules/10-mcp/README.md) | ✅ |
-| Mở cho cộng đồng | 11 Claude Code · 12 Agent Skills · 13 Evals · 14 Production · 15 Research | 🤝 [nhận việc](#đóng-góp) |
+| Nâng cao | [12 Agent Skills](modules/12-agent-skills/README.md) | ✅ |
+| Mở cho cộng đồng | 11 Claude Code · 13 Evals · 14 Production · 15 Research | 🤝 [nhận việc](#đóng-góp) |
 
 Thứ tự học gợi ý: 00 → 01 → 02 → 03 → 05 → 07 → 04 → 06 → 08 → 09 → 10. Lý do: module 04 nên học sau 05, module 06 cần module 07, module 08 cần 03 và 07, module 09 cần 08, module 10 cần 09 (mục "Cần" ở đầu README mỗi module).
 
